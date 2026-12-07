@@ -13,6 +13,7 @@ import {
   type PlannedRow,
   type RowIssue,
 } from '../../import/plan';
+import { guessParserId } from '../../import/guessFormat';
 import { getParser, isParserId, PARSERS } from '../../import/parsers';
 import { readStatement } from '../../import/readStatement';
 import type { ParserId } from '../../import/types';
@@ -27,7 +28,16 @@ const t = strings.importStatement;
 
 interface Props {
   data: Dataset;
-  onDone: (message?: string) => void;
+  /** Chiamata a importazione (o annullamento) riuscita, con il messaggio da mostrare. */
+  onDone: (message: string) => void;
+}
+
+/** Riga che richiede un'occhiata: da controllare, oppure senza categoria. Le già importate no. */
+function needsAttention(row: PlannedRow): boolean {
+  return (
+    !row.duplicate &&
+    (row.warnings.length > 0 || (!row.trade && !row.transfer && row.categoryId === null))
+  );
 }
 
 interface Loaded {
@@ -60,14 +70,21 @@ export function ImportFlow({ data, onDone }: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? '');
+  const account = accounts.find((a) => a.id === accountId);
   const remembered = data.meta[`import_format:${accountId}`] ?? '';
-  // Il formato scelto a mano vale per il conto in cui è stato scelto; altrimenti quello ricordato.
+  // Se la banca si riconosce dal nome del conto, il formato è già scelto.
+  const guessed = account ? (guessParserId(account.institution, account.name) ?? '') : '';
+  // Il formato scelto a mano vale per il conto in cui è stato scelto; altrimenti quello ricordato,
+  // altrimenti quello indovinato dal nome.
   const [picked, setPicked] = useState<{ accountId: string; value: string } | null>(null);
-  const formatValue = picked?.accountId === accountId ? picked.value : remembered;
+  const [changingFormat, setChangingFormat] = useState(false);
+  const formatValue = picked?.accountId === accountId ? picked.value : remembered || guessed;
   const parserId = isParserId(formatValue) ? formatValue : null;
   const parser = parserId ? getParser(parserId) : undefined;
 
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  // Chiavi delle righe mostrate quando si filtra "solo da sistemare" (null = tutte).
+  const [attentionKeys, setAttentionKeys] = useState<ReadonlySet<number> | null>(null);
   const [problems, setProblems] = useState<Map<number, string[]>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'reading' | 'saving' | null>(null);
@@ -95,6 +112,7 @@ export function ImportFlow({ data, onDone }: Props) {
         return;
       }
       setProblems(new Map());
+      setAttentionKeys(null);
       setLoaded({
         parserId,
         filename: file.name,
@@ -161,6 +179,13 @@ export function ImportFlow({ data, onDone }: Props) {
   const netMinor = selected.reduce((sum, r) => sum + r.amountMinor, 0);
   const duplicates = loaded?.rows.filter((r) => r.duplicate).length ?? 0;
   const toCheck = loaded?.rows.filter((r) => !r.duplicate && r.warnings.length > 0).length ?? 0;
+  const attentionCount = loaded?.rows.filter(needsAttention).length ?? 0;
+  const shownRows =
+    loaded === null
+      ? []
+      : attentionKeys === null
+        ? loaded.rows
+        : loaded.rows.filter((r) => attentionKeys.has(r.key));
 
   const declaredText = loaded?.declaredText.trim() ?? '';
   const typedMinor = declaredText === '' ? null : parseMoney(declaredText);
@@ -236,14 +261,9 @@ export function ImportFlow({ data, onDone }: Props) {
     return (
       <div className="mb-4 rounded-lg border border-line p-3">
         <p className="mb-3 text-sm">{t.noAccounts}</p>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/impostazioni" className={`${buttonClass} no-underline`}>
-            {strings.common.goToSettings}
-          </Link>
-          <button type="button" className={secondaryButtonClass} onClick={() => onDone()}>
-            {t.close}
-          </button>
-        </div>
+        <Link to="/impostazioni" className={`${buttonClass} no-underline`}>
+          {strings.common.goToSettings}
+        </Link>
       </div>
     );
   }
@@ -284,67 +304,13 @@ export function ImportFlow({ data, onDone }: Props) {
           </p>
         )}
 
-        <fieldset className="mb-4 rounded-lg border border-line p-3">
-          <legend className="px-1 text-sm font-semibold">{t.balance.title}</legend>
-          <div
-            role="radiogroup"
-            aria-label={t.balance.modeLabel}
-            className="mb-3 grid grid-cols-2 gap-2"
-          >
-            {(['start', 'end'] as const).map((mode) => (
-              <label
-                key={mode}
-                className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-sm font-medium ${
-                  loaded.balanceMode === mode
-                    ? 'border-accent bg-surface-2 text-accent underline decoration-2 underline-offset-4'
-                    : 'border-control bg-surface-2'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="import-balance-mode"
-                  checked={loaded.balanceMode === mode}
-                  onChange={() =>
-                    setLoaded((current) => (current ? { ...current, balanceMode: mode } : current))
-                  }
-                  className="sr-only"
-                />
-                {t.balance.modes[mode]}
-              </label>
-            ))}
-          </div>
-          <Field
-            label={loaded.balanceMode === 'start' ? t.balance.labelStart : t.balance.label}
-            htmlFor="import-end-balance"
-            hint={
-              loaded.balanceFromFile && loaded.balanceMode === 'end'
-                ? t.balance.hintFromFile
-                : loaded.balanceMode === 'start'
-                  ? t.balance.hintStart
-                  : loaded.alreadyAnchored
-                    ? t.balance.hintContinues
-                    : t.balance.hintManual
-            }
-          >
-            <input
-              id="import-end-balance"
-              inputMode="decimal"
-              value={loaded.declaredText}
-              aria-invalid={declaredInvalid}
-              onChange={(e) =>
-                setLoaded((current) =>
-                  current ? { ...current, declaredText: e.target.value } : current,
-                )
-              }
-              className={`${inputClass} ${declaredInvalid ? 'border-expense' : ''}`}
-              autoComplete="off"
-            />
-          </Field>
+        <section aria-label={t.balance.title} className="mb-4 rounded-lg border border-line p-3">
+          <h4 className="mb-2 text-sm font-semibold">{t.balance.title}</h4>
           {declaredInvalid && (
-            <p className="text-sm font-semibold text-expense">{t.balance.invalid}</p>
+            <p className="mb-2 text-sm font-semibold text-expense">{t.balance.invalid}</p>
           )}
           {balance && !declaredInvalid && (
-            <ul className="space-y-1 text-sm">
+            <ul className="mb-2 space-y-1 text-sm">
               {balance.backdated && (
                 <li>{t.balance.backdated(formatDateIt(balance.openingDate))}</li>
               )}
@@ -367,10 +333,92 @@ export function ImportFlow({ data, onDone }: Props) {
               {!balance.anchored && <li className="text-muted">{t.balance.notAnchored}</li>}
             </ul>
           )}
-        </fieldset>
+          {/* Aperto solo quando serve: file senza saldo e conto senza saldo ricavato dagli estratti. */}
+          <details open={!loaded.balanceFromFile && !loaded.alreadyAnchored}>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-accent">
+              {!loaded.balanceFromFile && !loaded.alreadyAnchored
+                ? t.balance.summaryNeeded
+                : t.balance.summaryOptional}
+            </summary>
+            <div
+              role="radiogroup"
+              aria-label={t.balance.modeLabel}
+              className="mb-3 grid grid-cols-2 gap-2"
+            >
+              {(['start', 'end'] as const).map((mode) => (
+                <label
+                  key={mode}
+                  className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-sm font-medium ${
+                    loaded.balanceMode === mode
+                      ? 'border-accent bg-surface-2 text-accent underline decoration-2 underline-offset-4'
+                      : 'border-control bg-surface-2'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="import-balance-mode"
+                    checked={loaded.balanceMode === mode}
+                    onChange={() =>
+                      setLoaded((current) =>
+                        current ? { ...current, balanceMode: mode } : current,
+                      )
+                    }
+                    className="sr-only"
+                  />
+                  {t.balance.modes[mode]}
+                </label>
+              ))}
+            </div>
+            <Field
+              label={loaded.balanceMode === 'start' ? t.balance.labelStart : t.balance.label}
+              htmlFor="import-end-balance"
+              hint={
+                loaded.balanceFromFile && loaded.balanceMode === 'end'
+                  ? t.balance.hintFromFile
+                  : loaded.balanceMode === 'start'
+                    ? t.balance.hintStart
+                    : loaded.alreadyAnchored
+                      ? t.balance.hintContinues
+                      : t.balance.hintManual
+              }
+            >
+              <input
+                id="import-end-balance"
+                inputMode="decimal"
+                value={loaded.declaredText}
+                aria-invalid={declaredInvalid}
+                onChange={(e) =>
+                  setLoaded((current) =>
+                    current ? { ...current, declaredText: e.target.value } : current,
+                  )
+                }
+                className={`${inputClass} ${declaredInvalid ? 'border-expense' : ''}`}
+                autoComplete="off"
+              />
+            </Field>
+          </details>
+        </section>
+
+        {attentionCount > 0 && (
+          <label className="mb-2 flex min-h-11 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={attentionKeys !== null}
+              onChange={(e) =>
+                setAttentionKeys(
+                  e.target.checked
+                    ? new Set(loaded.rows.filter(needsAttention).map((r) => r.key))
+                    : null,
+                )
+              }
+              className="size-5 accent-[var(--color-accent)]"
+            />
+            {t.onlyToFix(attentionCount)}
+          </label>
+        )}
 
         <ul>
-          {loaded.rows.map((row) => (
+          {shownRows.map((row) => (
             <ImportRowEditor
               key={row.key}
               row={row}
@@ -405,14 +453,6 @@ export function ImportFlow({ data, onDone }: Props) {
           >
             {t.back}
           </button>
-          <button
-            type="button"
-            className={secondaryButtonClass}
-            disabled={busy !== null}
-            onClick={() => onDone()}
-          >
-            {strings.common.cancel}
-          </button>
         </div>
       </section>
     );
@@ -433,6 +473,7 @@ export function ImportFlow({ data, onDone }: Props) {
           value={accountId}
           onChange={(e) => {
             setAccountId(e.target.value);
+            setChangingFormat(false);
             setError(null);
           }}
           className={inputClass}
@@ -445,21 +486,36 @@ export function ImportFlow({ data, onDone }: Props) {
         </select>
       </Field>
 
-      <Field label={t.format} htmlFor="import-format" hint={t.formatHint}>
-        <select
-          id="import-format"
-          value={parserId ?? ''}
-          onChange={(e) => setPicked({ accountId, value: e.target.value })}
-          className={inputClass}
-        >
-          <option value="">{t.chooseFormat}</option>
-          {PARSERS.map((p) => (
-            <option key={p.id} value={p.id}>
-              {t.formatName(p.label, p.fileKind)}
-            </option>
-          ))}
-        </select>
-      </Field>
+      {parser && !changingFormat ? (
+        <p className="mb-3 flex flex-wrap items-center gap-x-3 text-sm">
+          <span>
+            {t.formatLabel}: <strong>{t.formatName(parser.label, parser.fileKind)}</strong>
+          </span>
+          <button
+            type="button"
+            className="min-h-11 font-medium text-accent underline"
+            onClick={() => setChangingFormat(true)}
+          >
+            {t.formatChange}
+          </button>
+        </p>
+      ) : (
+        <Field label={t.format} htmlFor="import-format" hint={t.formatHint}>
+          <select
+            id="import-format"
+            value={parserId ?? ''}
+            onChange={(e) => setPicked({ accountId, value: e.target.value })}
+            className={inputClass}
+          >
+            <option value="">{t.chooseFormat}</option>
+            {PARSERS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {t.formatName(p.label, p.fileKind)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
 
       <Field
         label={t.file}
@@ -481,10 +537,6 @@ export function ImportFlow({ data, onDone }: Props) {
       </Field>
 
       {busy === 'reading' && <p className="mb-3 text-sm text-muted">{t.reading}</p>}
-
-      <button type="button" className={secondaryButtonClass} onClick={() => onDone()}>
-        {strings.common.cancel}
-      </button>
 
       <ImportHistory data={data} onUndone={(message) => onDone(message)} />
     </section>

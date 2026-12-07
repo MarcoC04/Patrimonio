@@ -2,7 +2,7 @@
 export const NAV_ITEMS = [
   { path: '/', key: 'dashboard' },
   { path: '/movimenti', key: 'transactions' },
-  { path: '/budget', key: 'budgets' },
+  { path: '/importa', key: 'import' },
   { path: '/investimenti', key: 'investments' },
   { path: '/impostazioni', key: 'settings' },
 ] as const;

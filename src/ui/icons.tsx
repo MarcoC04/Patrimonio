@@ -34,10 +34,11 @@ const icons: Record<NavKey, ReactNode> = {
       <path d="M17 20V4M17 4l-3 3M17 4l3 3" />
     </>
   ),
-  budgets: (
+  // Un più dentro un cerchio: "aggiungi dati"
+  import: (
     <>
       <circle cx="12" cy="12" r="9" />
-      <path d="M12 3v9l6.4 6.4" />
+      <path d="M12 8v8M8 12h8" />
     </>
   ),
   investments: (

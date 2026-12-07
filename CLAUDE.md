@@ -65,7 +65,7 @@ Usata da PC Windows (browser) e iPhone (PWA da Safari). UI in **italiano**.
 - **Mobile-first**: progetta prima per schermi piccoli (iPhone), poi desktop. Navigazione in basso su mobile, sidebar su desktop. Aree toccabili di almeno 44px.
 - Tutte le stringhe della UI in un unico punto (pronte per eventuale i18n), in italiano.
 - Formati: valuta e date secondo locale `it-IT`.
-- Accessibilità di base: contrasto, etichette, focus visibile. Le barre di budget non devono affidarsi solo al colore (mostrare anche percentuale/testo).
+- Accessibilità di base: contrasto, etichette, focus visibile. Le barre di avanzamento non devono affidarsi solo al colore (mostrare anche percentuale/testo).
 - Tema: solo scuro. I colori si usano tramite i token di Tailwind (`bg-surface`, `text-fg`, `text-muted`, `border-line`, `text-accent`, `text-income`, `text-expense`…), non con colori fissi. Se si cambia la palette si aggiornano insieme `theme.ts` e `index.css`: un test controlla contrasto e coerenza.
 
 ## Struttura del repository (da rispettare)
@@ -73,7 +73,7 @@ Usata da PC Windows (browser) e iPhone (PWA da Safari). UI in **italiano**.
 ```
 /src
   /app            routing, shell, layout
-  /features       accounts, categories, transactions, import, budgets,
+  /features       accounts, categories, transactions, import,
                   recurring, investments, dashboard, settings
   /data           Repository (Sheets), schema Zod, migrazioni di schema
   /domain         money, fx, rules, dedupe, metrics (roi, twr), forecast

@@ -6,7 +6,7 @@ export const strings = {
     label: 'Navigazione principale',
     dashboard: 'Dashboard',
     transactions: 'Movimenti',
-    budgets: 'Budget',
+    import: 'Importa',
     investments: 'Investimenti',
     settings: 'Impostazioni',
     sections: 'Sezioni',
@@ -130,7 +130,7 @@ export const strings = {
   subtitles: {
     dashboard: 'Il quadro dei tuoi conti e dei tuoi investimenti.',
     transactions: 'Tutti i movimenti, con filtri per periodo, conto e categoria.',
-    budgets: 'Budget e obiettivi.',
+    import: 'Carica l’estratto conto della banca: l’app legge i movimenti e li categorizza.',
     investments: 'Asset, quantità, prezzi e rendimento.',
     settings: 'Conti, categorie, sicurezza e dati.',
   },
@@ -226,20 +226,12 @@ export const strings = {
       expense: 'Spese',
       flow: 'Flusso',
     },
-    budgets: {
-      title: 'Budget',
-      empty: 'Nessun budget impostato.',
-    },
   },
 
   pages: {
     transactions: {
       title: 'Movimenti',
       empty: 'Nessun movimento. Qui vedrai spese ed entrate.',
-    },
-    budgets: {
-      title: 'Budget',
-      empty: 'Nessun budget impostato. Qui imposterai i limiti mensili per categoria.',
     },
     investments: {
       title: 'Investimenti',
@@ -555,10 +547,14 @@ export const strings = {
   },
 
   importStatement: {
-    open: 'Importa estratto conto',
     title: 'Importa estratto conto',
+    anotherOne: 'Importa un altro estratto',
+    goToMovements: 'Vai ai movimenti',
     step1: 'Per quale conto è l’estratto?',
     account: 'Conto',
+    formatLabel: 'Formato',
+    formatChange: 'Cambia',
+    onlyToFix: (count: number) => `Mostra solo le righe da sistemare (${count})`,
     format: 'Formato del file',
     formatHint: 'Il formato scelto viene ricordato per questo conto; puoi cambiarlo quando vuoi.',
     chooseFormat: '— scegli il formato —',
@@ -629,6 +625,8 @@ export const strings = {
     },
     balance: {
       title: 'Saldo del conto',
+      summaryNeeded: 'Indica il saldo del conto (consigliato)',
+      summaryOptional: 'Modifica il saldo (facoltativo)',
       modeLabel: 'Quale saldo conosci?',
       modes: { start: 'Saldo a inizio estratto', end: 'Saldo a fine estratto' },
       labelStart: 'Saldo del conto prima del primo movimento dell’estratto',
@@ -697,7 +695,6 @@ export const strings = {
         }${noRecord ? ' Controlla il saldo iniziale del conto.' : ''}`,
     },
     back: 'Cambia conto o file',
-    close: 'Chiudi',
   },
 
   errors: {

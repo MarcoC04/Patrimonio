@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { HashRouter, Route, Routes } from 'react-router';
-import { PlaceholderPage } from '../features/PlaceholderPage';
+import { ImportPage } from '../features/import/ImportPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { TransactionsPage } from '../features/transactions/TransactionsPage';
 import { strings } from '../ui/strings';
@@ -24,7 +24,6 @@ const InvestmentsPage = lazy(() =>
  * LockGate sta fuori da DataProvider: quando l'app si blocca, i dati in memoria vengono scartati.
  */
 export function App() {
-  const { budgets } = strings.pages;
   return (
     <LockProvider>
       <LockGate>
@@ -36,10 +35,7 @@ export function App() {
                   <Route element={<Shell />}>
                     <Route index element={<DashboardPage />} />
                     <Route path="movimenti" element={<TransactionsPage />} />
-                    <Route
-                      path="budget"
-                      element={<PlaceholderPage title={budgets.title} empty={budgets.empty} />}
-                    />
+                    <Route path="importa" element={<ImportPage />} />
                     <Route path="investimenti" element={<InvestmentsPage />} />
                     <Route path="impostazioni" element={<SettingsPage />} />
                   </Route>

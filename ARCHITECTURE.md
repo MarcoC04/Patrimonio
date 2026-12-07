@@ -32,7 +32,7 @@ Webapp personale (PWA) per gestire spese e investimenti, usabile da **PC Windows
 PC Windows (Chrome/Edge)  /  iPhone (PWA Safari)
   ┌────────────────────────────────────────────────────┐
   │ React UI  +  logica TypeScript                     │
-  │  - calcoli (saldi, budget, ROI, TWR, forecast)     │
+  │  - calcoli (saldi, ROI, TWR, forecast)             │
   │  - import CSV/PDF (Web Worker)                     │
   │  - categorizzazione a regole                       │
   │ Dati in memoria (array tipizzati)                  │
@@ -140,10 +140,6 @@ recurring_rules
   frequency [weekly|monthly|yearly|custom], interval, day_of_month,
   start_date, end_date, is_active, last_materialized_date
 
-budgets
-  category_id, month (vuoto = valido sempre), limit_minor, currency,
-  warn_threshold_pct (default 80)
-
 goals
   name, target_minor, target_date, linked_account_id, notes
 
@@ -189,7 +185,7 @@ portfolio_snapshots     (cache ricalcolabile per TWR e grafico)
 #### Implementazione (decisioni del proprietario)
 
 - **Formati**: Revolut (CSV), Fineco (Excel `.xlsx`), Trade Republic (CSV). PDF non previsto. Lettori CSV e XLSX interni (nessuna dipendenza): `src/import/csv.ts`, `zipRead.ts`, `xlsx.ts`. Un file per parser in `src/import/parsers/`, interfaccia comune `StatementParser`.
-- **Flusso**: il pulsante "Importa estratto conto" (in Movimenti) chiede **prima il conto** e il formato (il formato scelto è ricordato per conto in `_meta`, chiave `import_format:<id conto>`, e resta modificabile), poi il file. Lettura nel Web Worker (`worker.ts`; senza worker, nel thread principale). Anteprima modificabile (includi, data, descrizione, importo con segno, categoria) → conferma → **un solo** `repo.save` atomico.
+- **Flusso**: la sezione **Importa** (voce di navigazione con il simbolo +, `src/features/import/ImportPage.tsx`) chiede **prima il conto**, poi il file. Il formato è già scelto: quello ricordato per il conto in `_meta` (chiave `import_format:<id conto>`), altrimenti quello indovinato dal nome della banca o del conto (`src/import/guessFormat.ts`); si può cambiare con "Cambia". In anteprima il saldo del conto sta in una sezione che si apre da sola solo quando serve (file senza saldo e conto senza saldo ricavato), con il risultato e l'eventuale differenza sempre visibili; un filtro mostra solo le righe da sistemare (da controllare o senza categoria). Dopo la conferma: "Vai ai movimenti" oppure "Importa un altro estratto". Lettura nel Web Worker (`worker.ts`; senza worker, nel thread principale). Anteprima modificabile (includi, data, descrizione, importo con segno, categoria) → conferma → **un solo** `repo.save` atomico.
 - **Solo conti in EUR** per ora (i tassi storici andrebbero chiesti riga per riga).
 - **Righe da controllare**: non completate (in sospeso/annullate), valuta diversa dal conto, tipo non riconosciuto, acquisto/vendita poco chiari, importo zero. Sono **escluse di default** e segnalate; i duplicati sono segnalati ed esclusi.
 - **Duplicati**: `dedupe_hash` = SHA-256 di conto + data + importo + descrizione normalizzata (senza accenti, minuscola, solo lettere/cifre) + numero d'ordine fra righe identiche dello stesso file (due caffè uguali nello stesso giorno restano due movimenti). Con un identificativo della banca (Trade Republic: `transaction_id`) l'hash è `ext:<id>`. In più, lo stesso file (SHA-256) già importato sul conto è segnalato. `import_batches` contiene solo nome file, impronta, formato e numero di righe.
@@ -212,9 +208,9 @@ portfolio_snapshots     (cache ricalcolabile per TWR e grafico)
 - Le occorrenze future sono **proiettate a runtime** per il forecast, non scritte.
 - Alla data di scadenza diventano `transactions` reali (con conferma o generazione automatica all'apertura, da decidere in Fase 3).
 
-### 7.4 Budget e obiettivi
+### 7.4 Budget — non previsto
 
-- Limite mensile per categoria. Barra: verde sotto la soglia, **rossa** da `warn_threshold_pct` (default 80%) in su, con indicatore di sforamento oltre il 100%.
+Il proprietario non ne ha bisogno: la sezione Budget è stata tolta dalla navigazione e sostituita da **Importa** (§7.1). Restano eventuali obiettivi di risparmio (scheda `goals`), non pianificati.
 
 ### 7.5 Filtri
 
@@ -242,7 +238,7 @@ Struttura (ispirata a un riferimento grafico scelto dal proprietario): in alto l
 - **Andamento del patrimonio**: area a pila (conti + investimenti). Punti: ogni giorno fino a 40 giorni di periodo, ogni 7 giorni fino a ~190, poi a fine mese; l'ultimo è sempre oggi.
 - **Andamento recente**: variazione del patrimonio negli ultimi 7 giorni, 30 giorni e 12 mesi, sempre fino a oggi (indipendente dal periodo scelto).
 - **Indicatori del periodo**: entrate, spese, risparmio (entrate − spese), **tasso di risparmio** (risparmio / entrate), **spesa media mensile**, liquidità, investimenti e rendimento. Confronto con il **periodo precedente** della stessa durata solo se in quel periodo c'erano movimenti (per le spese un aumento è un peggioramento). Giroconti sempre esclusi.
-- **Spese del mese**: spese del mese in corso contro il mese scorso (a parità di giorni trascorsi e totale), al posto del budget, che è di una fase successiva.
+- **Spese del mese**: spese del mese in corso contro il mese scorso (a parità di giorni trascorsi e totale), (il budget non è previsto).
 - **Spese e entrate per categoria**: sottocategorie sommate nella madre, senza categoria = "Da categorizzare", prime 6 voci + "Altre categorie". **Dove spendi di più**: le spese raggruppate per esercente (parole significative della descrizione).
 - **Avviso "da categorizzare"**: numero di movimenti senza categoria nel periodo, con collegamento ai Movimenti.
 - **Accessibilità**: ogni grafico ha un'etichetta testuale; le ciambelle e le barre hanno l'elenco con importo e percentuale; i grafici nel tempo hanno la tabella dei dati ("Mostra i dati"). Variazioni con freccia e segno, non solo colore.
@@ -306,17 +302,17 @@ Obiettivo: verificare che la PWA legga e scriva il Sheet tramite lo script Apps 
 - Layer dati: creazione automatica di Sheet/schede/intestazioni, richieste `read`/`append` raggruppate verso lo script, validazione Zod, retry su 429, interfaccia `Repository` astratta
 - Schermata di blocco con PIN, auto-lock
 - Conti, categorie, CRUD spese/entrate, filtri avanzati (date + multi-categoria)
-- **Shell responsive mobile-first e dashboard come schermata iniziale** (anticipate dalla Fase 3 su richiesta del proprietario): navigazione in basso su mobile e sidebar su desktop; sezioni Dashboard, Movimenti, Budget, Investimenti, Impostazioni. La dashboard mostra fin dal primo giorno patrimonio totale, spese del mese per categoria, andamento della liquidità e budget. Dove non ci sono ancora dati: stati vuoti ("Nessun dato"), **mai dati inventati**. Gli strumenti di diagnostica della Fase 0 vanno in Impostazioni.
+- **Shell responsive mobile-first e dashboard come schermata iniziale** (anticipate dalla Fase 3 su richiesta del proprietario): navigazione in basso su mobile e sidebar su desktop; sezioni Dashboard, Movimenti, Importa, Investimenti, Impostazioni. La dashboard mostra fin dal primo giorno patrimonio totale, spese del mese per categoria, andamento della liquidità e budget. Dove non ci sono ancora dati: stati vuoti ("Nessun dato"), **mai dati inventati**. Gli strumenti di diagnostica della Fase 0 vanno in Impostazioni.
 - Apps Script di backup settimanale + export manuale CSV/JSON
 - Servizio cambi (Frankfurter) con cache
 
 > **Ordine delle fasi (deciso dal proprietario):** prima l'app completa nei requisiti funzionali e non funzionali (Fasi 1-3), poi l'import degli estratti conto (Fase 4) e infine la grafica (Fase 5). Fino ad allora l'aspetto resta quello essenziale attuale: nessun lavoro di design visuale.
 
-### Fase 2 — Pianificazione e budget
+### Fase 2 — Pianificazione
 
 - Ricorrenze e proiezione liquidità
-- Budget e obiettivi, con barre che mostrano anche percentuale/testo
-- Dashboard con dati veri e funzionali (confronto mensile, proiezione liquidità, budget), filtri globali condivisi tra le viste. Le shell e i widget base arrivano già in Fase 1.
+- Obiettivi di risparmio (facoltativi; il budget non è previsto)
+- Dashboard con dati veri e funzionali (confronto mensile, proiezione liquidità), filtri globali condivisi tra le viste. Le shell e i widget base arrivano già in Fase 1.
 
 ### Fase 3 — Investimenti
 
