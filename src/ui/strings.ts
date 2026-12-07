@@ -514,6 +514,16 @@ export const strings = {
     confirmDelete: (description: string) =>
       description ? `Eliminare il movimento “${description}”?` : 'Eliminare il movimento?',
     confirmDeleteTransfer: 'Eliminare il giroconto? Verranno eliminati entrambi i lati.',
+    bulk: {
+      title: 'Categorizza in blocco',
+      found: (proposed: number, uncategorized: number) =>
+        `Le regole riconoscono ${proposed} dei ${uncategorized} movimenti senza categoria.`,
+      hint: 'Controlla le categorie proposte: togli la spunta ai movimenti che non vuoi cambiare. Importi, date e descrizioni non vengono toccati.',
+      groupCount: (selected: number, total: number) =>
+        selected === total ? `${total}` : `${selected} di ${total}`,
+      apply: (count: number) => `Applica a ${count} ${count === 1 ? 'movimento' : 'movimenti'}`,
+      done: (count: number) => `Categorizzati ${count} ${count === 1 ? 'movimento' : 'movimenti'}.`,
+    },
     showMore: 'Mostra altri',
     filters: {
       title: 'Filtri',

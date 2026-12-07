@@ -22,6 +22,7 @@ import { categoryColorOf, categoryPath } from '../categories/labels';
 import { DataGate } from '../DataGate';
 import { FilterBar } from '../filters/FilterBar';
 import { useFilters } from '../filters/FiltersProvider';
+import { BulkCategorize } from './BulkCategorize';
 import { MovementFilters } from './MovementFilters';
 import { MovementForm } from './MovementForm';
 
@@ -139,6 +140,8 @@ function TransactionsView({ data }: { data: Dataset }) {
           onDone={() => setEditing(null)}
         />
       )}
+
+      <BulkCategorize data={data} />
 
       {notice && (
         <p role="alert" className={`${alertClass} mb-4`}>
