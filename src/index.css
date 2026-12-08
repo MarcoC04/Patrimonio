@@ -80,28 +80,6 @@
   }
 }
 
-/* Barra del caricamento: sale in fretta e rallenta, senza mai arrivare in fondo finché i dati non ci sono */
-@keyframes load-progress {
-  from {
-    width: 4%;
-  }
-  to {
-    width: 92%;
-  }
-}
-
-.load-bar {
-  width: 4%;
-  animation: load-progress 20s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .load-bar {
-    animation: none;
-    width: 50%;
-  }
-}
-
 /*
  * Liquid Glass. Con html[data-glass='on'] le superfici diventano vetro: colore del tema
  * semitrasparente + sfocatura e saturazione di ciò che sta sotto + riflesso sul bordo.

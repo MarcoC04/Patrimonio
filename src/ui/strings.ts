@@ -226,18 +226,14 @@ export const strings = {
     restore: 'Ripristina',
     reload: 'Ricarica dati',
     retry: 'Riprova',
-    loading: 'Caricamento dei dati…',
+    loading: 'Caricamento',
     goToSettings: 'Vai alle Impostazioni',
     noneOption: '— nessuna —',
   },
 
-  loading: {
-    title: 'Sto leggendo i tuoi dati',
-    hint: 'Il foglio Google può richiedere qualche secondo.',
-    slow: 'Ci sta mettendo più del solito. Se non parte, riprova.',
-    elapsed: (seconds: number) => `${seconds} s`,
-    lastTime: (seconds: number) => `L’ultima volta ci sono voluti circa ${seconds} s.`,
-    progressLabel: 'Caricamento in corso',
+  privacy: {
+    hide: 'Nascondi i valori',
+    show: 'Mostra i valori',
   },
 
   dashboard: {

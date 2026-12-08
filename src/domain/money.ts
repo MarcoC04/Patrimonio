@@ -7,6 +7,23 @@
 export const BASE_CURRENCY = 'EUR';
 
 /** Cifre decimali della valuta (EUR 2, JPY 0, ...), secondo Intl. */
+/** Testo al posto degli importi quando i valori sono nascosti (privacy a schermo). */
+export const MASKED_MONEY = '•••••';
+
+let masked = false;
+
+/**
+ * Nasconde gli importi in tutta l'app: solo visualizzazione, i dati e i calcoli non cambiano. È un
+ * interruttore globale perché gli importi si scrivono in decine di punti; lo gestisce `ui/privacy`.
+ */
+export function setMoneyMasked(value: boolean): void {
+  masked = value;
+}
+
+export function isMoneyMasked(): boolean {
+  return masked;
+}
+
 export function minorExponent(currency: string): number {
   const digits = new Intl.NumberFormat('it-IT', { style: 'currency', currency }).resolvedOptions()
     .maximumFractionDigits;
@@ -117,6 +134,7 @@ export function formatPlain(minor: number, exponent = 2): string {
  */
 export function formatMoney(minor: number, currency = 'EUR', locale = 'it-IT'): string {
   assertMinor(minor);
+  if (masked) return MASKED_MONEY;
   const exponent = minorExponent(currency);
   const negative = minor < 0;
   const digits = String(Math.abs(minor)).padStart(exponent + 1, '0');

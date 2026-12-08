@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { assertMinor, formatMoney, minorExponent, MoneyError, parseMoney, sumMinor } from './money';
+import {
+  assertMinor,
+  formatMoney,
+  minorExponent,
+  MoneyError,
+  parseMoney,
+  sumMinor,
+  MASKED_MONEY,
+  isMoneyMasked,
+  setMoneyMasked,
+} from './money';
 
 /** Intl usa lo spazio non separabile prima del simbolo: nei test lo si normalizza. */
 const plain = (text: string) => text.replaceAll('\u00a0', ' ');
@@ -126,5 +136,21 @@ describe('assertMinor', () => {
     expect(() => assertMinor(Number.NaN)).toThrow(MoneyError);
     expect(() => assertMinor(Infinity)).toThrow(MoneyError);
     expect(() => assertMinor(0.1)).toThrow(MoneyError);
+  });
+});
+
+describe('importi nascosti', () => {
+  it('con i valori nascosti formatMoney non mostra cifre; riattivati torna normale', () => {
+    const shown = formatMoney(123456);
+    setMoneyMasked(true);
+    try {
+      expect(formatMoney(123456)).toBe(MASKED_MONEY);
+      expect(formatMoney(-5, 'USD')).toBe(MASKED_MONEY);
+      expect(isMoneyMasked()).toBe(true);
+    } finally {
+      setMoneyMasked(false);
+    }
+    expect(formatMoney(123456)).toBe(shown);
+    expect(shown).toContain('1234,56');
   });
 });

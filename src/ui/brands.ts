@@ -2,7 +2,7 @@ import coopvoce from '../assets/brands/coopvoce.svg';
 import ebay from '../assets/brands/ebay.svg';
 import eldorado from '../assets/brands/eldorado.png';
 import g2a from '../assets/brands/g2a.svg';
-import traderepublic from '../assets/brands/traderepublic.svg';
+import traderepublic from '../assets/brands/traderepublic.png';
 import verymobile from '../assets/brands/verymobile.svg';
 import {
   siAirbnb,
@@ -89,6 +89,8 @@ export interface Brand {
   icon?: { path: string };
   /** Logo a colori (file incluso nell'app), mostrato su fondo bianco. */
   image?: string;
+  /** L'immagine riempie tutto il cerchio (icona quadrata): niente sfondo bianco né margini. */
+  fill?: boolean;
 }
 
 interface Entry {
@@ -100,6 +102,7 @@ interface Entry {
   /** Tracciato SVG 24x24 disegnato a mano, per i marchi senza logo nella libreria. */
   path?: string;
   image?: string;
+  fill?: boolean;
 }
 
 /**
@@ -144,7 +147,7 @@ const ENTRIES: readonly Entry[] = [
     color: '#f5a800',
     path: 'M2.5 18.5 1.5 7l5.6 4.6L12 4.5l4.9 7.1L22.5 7l-1 11.5ZM3 20h18v1.8H3Z',
   },
-  { keywords: ['eldorado'], name: 'Eldorado', color: '#fdb614', image: eldorado },
+  { keywords: ['eldorado'], name: 'Eldorado', color: '#fdb614', image: eldorado, fill: true },
   // Acquisti di ETF e fondi (es. "MSCI World"): barre in crescita, nel blu di un indice azionario
   {
     keywords: ['msci', 'ishares', 'vanguard', 'xtrackers', 'amundi', 'etf'],
@@ -153,7 +156,13 @@ const ENTRIES: readonly Entry[] = [
     path: 'M3 21h18v-1.8H3Zm1.5-3.6h3.6v-6H4.5Zm5.7 0h3.6V7.8h-3.6Zm5.7 0h3.6V3.6h-3.6Z',
   },
   { keywords: ['alipay', 'ant group'], name: 'Alipay', color: '#1677ff', icon: siAlipay },
-  { keywords: ['trade republic'], name: 'Trade Republic', color: '#ffffff', image: traderepublic },
+  {
+    keywords: ['trade republic', 'traderepublic'],
+    name: 'Trade Republic',
+    color: '#000000',
+    image: traderepublic,
+    fill: true,
+  },
   { keywords: ['coopvoce', 'coop voce'], name: 'CoopVoce', color: '#e2001a', image: coopvoce },
   {
     keywords: ['very mobile', 'verymobile'],
@@ -273,6 +282,7 @@ export function brandFor(description: string): Brand | null {
         ...(found.entry.icon ? { icon: { path: found.entry.icon.path } } : {}),
         ...(found.entry.path ? { icon: { path: found.entry.path } } : {}),
         ...(found.entry.image ? { image: found.entry.image } : {}),
+        ...(found.entry.fill ? { fill: true } : {}),
       }
     : null;
   if (cache.size > 2000) cache.clear();

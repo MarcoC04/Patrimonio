@@ -6,11 +6,12 @@ import { SettingsSectionPage } from '../features/settings/SettingsSectionPage';
 import { TransactionsPage } from '../features/transactions/TransactionsPage';
 import { ConfirmProvider } from '../ui/Confirm';
 import { ToastProvider } from '../ui/Toast';
-import { strings } from '../ui/strings';
 import { FiltersProvider } from '../features/filters/FiltersProvider';
 import { DataProvider } from './DataProvider';
 import { LockProvider } from './LockProvider';
 import { LockGate } from './PinScreen';
+import { LoadingState } from '../ui/LoadingState';
+import { PrivacyProvider } from '../ui/privacy';
 import { Shell } from './Shell';
 
 // Le pagine con i grafici (Recharts, la parte più pesante) si scaricano a parte: l'app parte
@@ -28,31 +29,33 @@ const InvestmentsPage = lazy(() =>
  */
 export function App() {
   return (
-    <ConfirmProvider>
-      <LockProvider>
-        <LockGate>
-          <ToastProvider>
-            <DataProvider>
-              <FiltersProvider>
-                <HashRouter>
-                  <Suspense fallback={<p className="p-4 text-muted">{strings.common.loading}</p>}>
-                    <Routes>
-                      <Route element={<Shell />}>
-                        <Route index element={<DashboardPage />} />
-                        <Route path="movimenti" element={<TransactionsPage />} />
-                        <Route path="importa" element={<ImportPage />} />
-                        <Route path="investimenti" element={<InvestmentsPage />} />
-                        <Route path="impostazioni" element={<SettingsPage />} />
-                        <Route path="impostazioni/:section" element={<SettingsSectionPage />} />
-                      </Route>
-                    </Routes>
-                  </Suspense>
-                </HashRouter>
-              </FiltersProvider>
-            </DataProvider>
-          </ToastProvider>
-        </LockGate>
-      </LockProvider>
-    </ConfirmProvider>
+    <PrivacyProvider>
+      <ConfirmProvider>
+        <LockProvider>
+          <LockGate>
+            <ToastProvider>
+              <DataProvider>
+                <FiltersProvider>
+                  <HashRouter>
+                    <Suspense fallback={<LoadingState />}>
+                      <Routes>
+                        <Route element={<Shell />}>
+                          <Route index element={<DashboardPage />} />
+                          <Route path="movimenti" element={<TransactionsPage />} />
+                          <Route path="importa" element={<ImportPage />} />
+                          <Route path="investimenti" element={<InvestmentsPage />} />
+                          <Route path="impostazioni" element={<SettingsPage />} />
+                          <Route path="impostazioni/:section" element={<SettingsSectionPage />} />
+                        </Route>
+                      </Routes>
+                    </Suspense>
+                  </HashRouter>
+                </FiltersProvider>
+              </DataProvider>
+            </ToastProvider>
+          </LockGate>
+        </LockProvider>
+      </ConfirmProvider>
+    </PrivacyProvider>
   );
 }

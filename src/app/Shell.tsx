@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router';
 import { NavIcon } from '../ui/icons';
+import { usePrivacy } from '../ui/privacy';
 import { strings } from '../ui/strings';
 import { NAV_ITEMS } from './navigation';
 import { buildId } from './updates';
@@ -33,6 +34,7 @@ function Logo() {
 }
 
 export function Shell() {
+  const { hidden } = usePrivacy();
   return (
     <div className="min-h-dvh md:flex">
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line p-4 md:flex glass-bar">
@@ -68,7 +70,8 @@ export function Shell() {
       </aside>
 
       <main className="mx-auto w-full min-w-0 max-w-7xl flex-1 p-4 pb-24 md:p-8 md:pb-8">
-        <Outlet />
+        {/* Cambiando la privacy la pagina si ridisegna da capo: gli importi già scritti si aggiornano */}
+        <Outlet key={hidden ? 'hidden' : 'shown'} />
       </main>
 
       <nav

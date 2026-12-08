@@ -3,6 +3,7 @@ import type { NavKey } from '../app/navigation';
 import { NotificationBell } from '../app/NotificationBell';
 import { todayLongIt } from '../domain/dates';
 import { NavIcon } from './icons';
+import { PrivacyToggle } from './privacy';
 
 interface PageHeaderProps {
   /** Icona della sezione (la stessa della navigazione). */
@@ -33,6 +34,8 @@ export function PageHeader({ icon, title, showBell = false, actions, right }: Pa
           </p>
         )}
         {actions}
+        {/* Nelle Impostazioni non ci sono importi da nascondere */}
+        {icon !== 'settings' && <PrivacyToggle />}
         {showBell && <NotificationBell />}
       </div>
     </header>

@@ -21,10 +21,10 @@ export function DataGate({
   const { state, reload } = useData();
 
   if (state.status === 'ready') return <>{children(state.data)}</>;
+  if (state.status === 'loading') return <LoadingState />;
 
   return (
     <Card title={title}>
-      {state.status === 'loading' && <LoadingState />}
       {state.status === 'setup' && (
         <div className="space-y-3">
           <p role="alert" className={alertClass}>

@@ -68,7 +68,9 @@ export type ActionIconName =
   | 'search'
   | 'select'
   | 'close'
-  | 'grip';
+  | 'grip'
+  | 'eye'
+  | 'eyeOff';
 
 const actionIcons: Record<ActionIconName, ReactNode> = {
   // Campanella delle notifiche
@@ -104,6 +106,19 @@ const actionIcons: Record<ActionIconName, ReactNode> = {
     </>
   ),
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  eye: (
+    <>
+      <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  eyeOff: (
+    <>
+      <path d="M3 3l18 18" />
+      <path d="M10.6 5.6A10 10 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-3.2 4M6.5 7.2A17 17 0 0 0 2 12s3.6 6.5 10 6.5c1.5 0 2.9-.3 4.1-.8" />
+      <path d="M9.9 9.9A3 3 0 0 0 14.1 14.1" />
+    </>
+  ),
   // Sei puntini: maniglia per trascinare
   grip: (
     <>

@@ -1,11 +1,12 @@
 import type { YearMonth } from '../domain/dashboard';
-import { formatMoney } from '../domain/money';
+import { MASKED_MONEY, formatMoney, isMoneyMasked } from '../domain/money';
 
 /**
  * Importo con segno esplicito: "+1.234,56 €" / "-12,34 €". Il segno è nel testo, non solo nel
  * colore. `currency`: la valuta dell'importo (EUR se non indicata).
  */
 export function signedMoney(minor: number, currency = 'EUR'): string {
+  if (isMoneyMasked()) return MASKED_MONEY;
   return minor > 0 ? `+${formatMoney(minor, currency)}` : formatMoney(minor, currency);
 }
 
@@ -55,6 +56,7 @@ export function formatTenthsPercent(tenths: number): string {
  * l'arrotondamento non entra mai nei calcoli.
  */
 export function formatEuroCompact(minor: number): string {
+  if (isMoneyMasked()) return '•••';
   const euros = Math.round(Math.abs(minor) / 100);
   if (euros === 0) return '0';
   const sign = minor < 0 ? '-' : '';
@@ -68,6 +70,7 @@ export function formatEuroCompact(minor: number): string {
  * Solo visualizzazione: l'arrotondamento non entra mai nei calcoli.
  */
 export function formatEuroWhole(minor: number): string {
+  if (isMoneyMasked()) return '•••';
   return new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0 }).format(
     Math.round(minor / 100),
   );
@@ -89,6 +92,7 @@ export interface MoneyParts {
  * Il valore passa a Intl come stringa decimale, senza divisioni in virgola mobile.
  */
 export function splitMoney(minor: number, currency = 'EUR'): MoneyParts {
+  if (isMoneyMasked()) return { sign: '', whole: MASKED_MONEY, fraction: '', currency: '' };
   const negative = minor < 0;
   const digits = String(Math.abs(minor)).padStart(3, '0');
   const decimal = `${negative ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`;

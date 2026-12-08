@@ -40,6 +40,13 @@ function luminance(hex: string): number {
 export function BrandBadge({ brand, size = 'md' }: { brand: Brand; size?: AvatarSize }) {
   const box = `grid ${SIZE[size]} shrink-0 place-items-center rounded-full`;
   // Logo a colori: su fondo bianco, così si legge anche il nero e il bianco dei marchi.
+  if (brand.image && brand.fill) {
+    return (
+      <span aria-hidden="true" className={`${box} overflow-hidden`}>
+        <img src={brand.image} alt="" className="size-full object-cover" />
+      </span>
+    );
+  }
   if (brand.image) {
     return (
       <span aria-hidden="true" className={`${box} overflow-hidden bg-white p-1.5`}>
