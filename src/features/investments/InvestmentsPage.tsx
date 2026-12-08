@@ -7,7 +7,10 @@ import { formatDecimal } from '../../domain/decimal';
 import {
   canDeleteAsset,
   canDeleteOperation,
+  inRange,
+  periodActivity,
   portfolioSummary,
+  type OperationsRange,
   positionSummary,
   type PositionSummary,
 } from '../../domain/investments';
@@ -22,6 +25,8 @@ import { DataGate } from '../DataGate';
 import { KpiTile } from '../dashboard/KpiTile';
 import { RatesNotice } from '../dashboard/RatesNotice';
 import { useLatestRates } from '../dashboard/useLatestRates';
+import { FilterMenu } from '../filters/FilterMenu';
+import { useFilters } from '../filters/FiltersProvider';
 import { HoldingForm } from './HoldingForm';
 import { PriceForm } from './PriceForm';
 import { TradeForm } from './TradeForm';
@@ -37,18 +42,22 @@ const t = strings.investments;
 function AssetCard({
   summary,
   data,
+  range,
   onPanel,
   onNotice,
 }: {
   summary: PositionSummary;
   data: Dataset;
+  range: OperationsRange;
   onPanel: (panel: Panel) => void;
   onNotice: (message: string | null) => void;
 }) {
   const { save } = useData();
   const { asset } = summary;
-  const operations = data.investmentTransactions
-    .filter((o) => o.asset_id === asset.id)
+  const allOperations = data.investmentTransactions.filter((o) => o.asset_id === asset.id);
+  // L'elenco mostra solo le operazioni del periodo scelto nei filtri.
+  const operations = allOperations
+    .filter((o) => inRange(o.date, range))
     .sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at));
 
   const removeOperation = async (id: string) => {
@@ -181,6 +190,9 @@ function AssetCard({
         </button>
       </div>
 
+      {operations.length === 0 && allOperations.length > 0 && (
+        <p className="mt-3 text-sm text-muted">{t.operations.noneInPeriod}</p>
+      )}
       {operations.length > 0 && (
         <details className="mt-3">
           <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-fg">
@@ -220,7 +232,10 @@ function InvestmentsView({ data }: { data: Dataset }) {
   const [panel, setPanel] = useState<Panel>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const rates = useLatestRates(data.accounts, data.assets);
+  const { range } = useFilters();
   const today = todayIso();
+  // Valori alla fine del periodo (oggi, salvo una data finale personalizzata nel passato).
+  const asOf = range.to < today ? range.to : today;
 
   const portfolio = useMemo(
     () => ({
@@ -232,12 +247,16 @@ function InvestmentsView({ data }: { data: Dataset }) {
   const summaries = useMemo(
     () =>
       data.assets
-        .map((asset) => positionSummary(asset, portfolio, today, rates.rates))
+        .map((asset) => positionSummary(asset, portfolio, asOf, rates.rates))
         // I più grandi per primi; le posizioni senza valore in fondo.
         .sort((a, b) => (b.valueMinor ?? -1) - (a.valueMinor ?? -1)),
-    [data.assets, portfolio, today, rates.rates],
+    [data.assets, portfolio, asOf, rates.rates],
   );
   const totals = useMemo(() => portfolioSummary(summaries), [summaries]);
+  const activity = useMemo(
+    () => periodActivity(data.investmentTransactions, range),
+    [data.investmentTransactions, range],
+  );
   const missing = [
     ...new Set(summaries.filter((s) => s.status === 'no_rate').map((s) => s.asset.currency)),
   ];
@@ -250,6 +269,7 @@ function InvestmentsView({ data }: { data: Dataset }) {
 
   return (
     <>
+      <FilterMenu />
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         <KpiTile icon="netWorth" label={t.summary.value} value={formatMoney(totals.valueMinor)} />
         <KpiTile
@@ -272,6 +292,14 @@ function InvestmentsView({ data }: { data: Dataset }) {
           tone={gainTone}
         />
       </div>
+      <p className="mb-1 text-xs text-muted">
+        {asOf < today && `${t.summary.asOf(formatDateIt(asOf))} `}
+        {t.summary.period(
+          formatMoney(activity.buysMinor),
+          formatMoney(activity.sellsMinor),
+          activity.count,
+        )}
+      </p>
       <p className="mb-2 text-xs text-muted">{t.summary.note}</p>
       <RatesNotice rates={rates} missing={missing} />
 
@@ -315,6 +343,7 @@ function InvestmentsView({ data }: { data: Dataset }) {
             key={summary.asset.id}
             summary={summary}
             data={data}
+            range={range}
             onPanel={(next) => {
               setNotice(null);
               setPanel(next);

@@ -573,3 +573,35 @@ export function canDeleteOperation(
   const remaining = operations.filter((o) => o.asset_id === assetId && o.id !== operationId);
   return holdingsNeverNegative(remaining);
 }
+
+/** Intervallo di date (estremi inclusi); `from` nullo = dall'inizio. Come `DateRange` dei filtri. */
+export interface OperationsRange {
+  from: string | null;
+  to: string;
+}
+
+/** Una data cade nel periodo scelto. */
+export function inRange(date: string, range: OperationsRange): boolean {
+  return (range.from === null || date >= range.from) && date <= range.to;
+}
+
+export interface PeriodActivity {
+  count: number;
+  /** Totale pagato per gli acquisti del periodo, in EUR (commissioni comprese). */
+  buysMinor: number;
+  /** Totale incassato dalle vendite del periodo, in EUR (al netto delle commissioni). */
+  sellsMinor: number;
+}
+
+/** Acquisti e vendite che cadono nel periodo, in EUR, con gli importi salvati al cambio del giorno. */
+export function periodActivity(
+  operations: readonly InvestmentTransaction[],
+  range: OperationsRange,
+): PeriodActivity {
+  const inPeriod = operations.filter((o) => inRange(o.date, range));
+  return {
+    count: inPeriod.length,
+    buysMinor: sumMinor(inPeriod.filter((o) => o.type === 'buy').map((o) => o.amount_base_minor)),
+    sellsMinor: sumMinor(inPeriod.filter((o) => o.type === 'sell').map((o) => o.amount_base_minor)),
+  };
+}

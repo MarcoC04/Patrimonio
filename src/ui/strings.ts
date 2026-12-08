@@ -100,12 +100,6 @@ export const strings = {
       vsSameDay: 'rispetto allo stesso giorno del mese scorso',
       ring: (percent: number) => `${percent}% della spesa del mese scorso`,
     },
-    uncategorized: {
-      title: (n: number) =>
-        n === 1 ? '1 movimento da categorizzare' : `${n} movimenti da categorizzare`,
-      text: 'Scegli la categoria una volta: dal prossimo estratto verrà assegnata da sola.',
-      action: 'Vai ai movimenti',
-    },
   },
 
   filters: {
@@ -120,11 +114,40 @@ export const strings = {
       MAX: 'Max',
       custom: 'Personalizzato',
     },
+    /** Nomi per esteso, per il riepilogo accanto al pulsante dei filtri. */
+    presetNames: {
+      '1M': 'Ultimo mese',
+      '3M': 'Ultimi 3 mesi',
+      '6M': 'Ultimi 6 mesi',
+      YTD: 'Quest’anno',
+      '1A': 'Ultimo anno',
+      MAX: 'Tutto il periodo',
+      custom: 'Personalizzato',
+    },
+    open: 'Apri i filtri',
     from: 'Dal',
     to: 'Al',
+    sinceDate: (date: string) => `Dal ${date}`,
+    untilDate: (date: string) => `Fino al ${date}`,
     accounts: 'Conti',
     allAccounts: 'Tutti i conti',
+    accountsCount: (count: number) => (count === 1 ? '1 conto' : `${count} conti`),
     reset: 'Azzera filtri',
+  },
+
+  notifications: {
+    title: 'Notifiche',
+    button: 'Notifiche: nessuna',
+    buttonWith: (count: number) =>
+      count === 1
+        ? 'Notifiche: 1 movimento da categorizzare'
+        : `Notifiche: ${count} movimenti da categorizzare`,
+    none: 'Nessuna notifica: tutti i movimenti hanno una categoria.',
+    uncategorized: (count: number) =>
+      count === 1 ? '1 movimento senza categoria' : `${count} movimenti senza categoria`,
+    uncategorizedText:
+      'Scegli la categoria una volta: con “Ricorda” dal prossimo estratto verrà assegnata da sola.',
+    open: 'Vedi i movimenti',
   },
 
   subtitles: {
@@ -132,7 +155,7 @@ export const strings = {
     transactions: 'Tutti i movimenti, con filtri per periodo, conto e categoria.',
     import: 'Carica l’estratto conto della banca: l’app legge i movimenti e li categorizza.',
     investments: 'Asset, quantità, prezzi e rendimento.',
-    settings: 'Conti, categorie, sicurezza e dati.',
+    settings: 'Collegamento, conti, categorie, sicurezza e dati.',
   },
 
   common: {
@@ -242,6 +265,21 @@ export const strings = {
     },
   },
 
+  settingsList: {
+    back: 'Impostazioni',
+    sections: {
+      connection: {
+        title: 'Collegamento al foglio',
+        description: 'Indirizzo dello script e chiave segreta',
+      },
+      accounts: { title: 'Conti', description: 'Saldi iniziali, valute e conti archiviati' },
+      categories: { title: 'Categorie', description: 'Spese, entrate e sottocategorie' },
+      pin: { title: 'Sicurezza', description: 'PIN e blocco automatico' },
+      export: { title: 'Esporta i dati', description: 'Copia di tutti i dati in CSV o JSON' },
+      about: { title: 'Informazioni', description: 'Versione dell’app e backup' },
+    },
+  },
+
   connection: {
     title: 'Collegamento al foglio',
     keyLabel: 'Chiave segreta',
@@ -309,6 +347,9 @@ export const strings = {
       invested: 'Totale investito',
       gain: 'Guadagno / perdita',
       roi: 'Rendimento',
+      asOf: (date: string) => `Valori al ${date}.`,
+      period: (buys: string, sells: string, count: number) =>
+        `Nel periodo: ${count} ${count === 1 ? 'operazione' : 'operazioni'} · acquisti ${buys} · vendite ${sells}.`,
       note: 'Valori in euro. Il rendimento è (valore attuale + incassi dalle vendite − totale pagato) / totale pagato.',
     },
     classes: {
@@ -373,6 +414,7 @@ export const strings = {
       deleteAsset: 'Elimina asset',
     },
     operations: {
+      noneInPeriod: 'Nessuna operazione nel periodo scelto.',
       title: 'Operazioni',
       buy: 'Acquisto',
       sell: 'Vendita',

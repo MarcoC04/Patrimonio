@@ -4,9 +4,9 @@ import { todayIso } from '../../domain/dates';
 import { PageHeader } from '../../ui/PageHeader';
 import { strings } from '../../ui/strings';
 import { DataGate } from '../DataGate';
-import { FilterBar } from '../filters/FilterBar';
+import { FilterMenu } from '../filters/FilterMenu';
 import { useFilters } from '../filters/FiltersProvider';
-import { BreakdownCard, FlowCard, KpiGrid, MonthCard, UncategorizedBanner } from './FlowCards';
+import { BreakdownCard, FlowCard, KpiGrid, MonthCard } from './FlowCards';
 import { HeroCard, RecentCard, TrendCard, WealthDonutCard } from './HeroCards';
 import { AccountsBalanceCard, InvestmentsOverviewCard, MerchantsCard } from './ListCards';
 import { buildOverview } from './overviewModel';
@@ -27,8 +27,8 @@ function DashboardView({ data }: { data: Dataset }) {
 
   return (
     <div className="space-y-4">
-      <FilterBar accounts={data.accounts} />
-      <UncategorizedBanner count={model.uncategorized} />
+      {/* I movimenti senza categoria si segnalano con la campanella in alto a destra */}
+      <FilterMenu accounts={data.accounts} />
 
       {/* Prima di tutto: il patrimonio e la torta che lo divide tra conti e investimenti */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

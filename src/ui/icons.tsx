@@ -55,9 +55,20 @@ const icons: Record<NavKey, ReactNode> = {
   ),
 };
 
-export type ActionIconName = 'edit' | 'trash';
+export type ActionIconName = 'edit' | 'trash' | 'bell' | 'filter' | 'chevron' | 'back';
 
 const actionIcons: Record<ActionIconName, ReactNode> = {
+  // Campanella delle notifiche
+  bell: (
+    <>
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
+    </>
+  ),
+  // Imbuto dei filtri
+  filter: <path d="M3 5h18l-7 8.5V20l-4-2v-4.5z" />,
+  chevron: <path d="m9 6 6 6-6 6" />,
+  back: <path d="m15 6-6 6 6 6" />,
   edit: (
     <>
       <path d="M12 20h9" />

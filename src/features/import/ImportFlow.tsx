@@ -261,7 +261,7 @@ export function ImportFlow({ data, onDone }: Props) {
     return (
       <div className="mb-4 rounded-lg border border-line p-3">
         <p className="mb-3 text-sm">{t.noAccounts}</p>
-        <Link to="/impostazioni" className={`${buttonClass} no-underline`}>
+        <Link to="/impostazioni/conti" className={`${buttonClass} no-underline`}>
           {strings.common.goToSettings}
         </Link>
       </div>

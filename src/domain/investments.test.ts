@@ -8,7 +8,9 @@ import {
   createPrice,
   createTrade,
   holdingsNeverNegative,
+  inRange,
   investmentsValue,
+  periodActivity,
   portfolioSummary,
   positionSummary,
   positionValue,
@@ -691,5 +693,38 @@ describe('createHolding (nuovo asset già posseduto)', () => {
   it('con un nome già usato non crea nulla', () => {
     const taken: TradeContext = { ...ctx, assets: [asset('X', 'EUR', 'ETF Mondo')] };
     expect(createHolding(input(), taken, NOW)).toEqual({ ok: false, issues: ['name_taken'] });
+  });
+});
+
+describe('filtro per periodo', () => {
+  const range = { from: '2026-02-01', to: '2026-03-31' };
+
+  it('inRange: estremi inclusi; senza data iniziale vale da sempre', () => {
+    expect(inRange('2026-02-01', range)).toBe(true);
+    expect(inRange('2026-03-31', range)).toBe(true);
+    expect(inRange('2026-01-31', range)).toBe(false);
+    expect(inRange('2026-04-01', range)).toBe(false);
+    expect(inRange('1999-01-01', { from: null, to: '2026-03-31' })).toBe(true);
+  });
+
+  it('periodActivity somma acquisti e vendite del periodo, in EUR, e conta le operazioni', () => {
+    // Nel periodo: acquisto da 100,00 € (10000) + acquisto da 50,50 € (5050) = 15050;
+    // vendita da 30,00 € (3000). Fuori periodo: un acquisto di gennaio e uno di aprile.
+    const ops = [
+      op('A', 'buy', '2026-01-31', '1', '1', 99999),
+      op('A', 'buy', '2026-02-01', '1', '1', 10000),
+      op('A', 'buy', '2026-03-10', '1', '1', 5050),
+      op('A', 'sell', '2026-03-31', '1', '1', 3000),
+      op('A', 'buy', '2026-04-01', '1', '1', 77777),
+    ];
+    expect(periodActivity(ops, range)).toEqual({ count: 3, buysMinor: 15050, sellsMinor: 3000 });
+  });
+
+  it('senza operazioni nel periodo tutto è zero', () => {
+    expect(periodActivity([op('A', 'buy', '2025-01-01', '1', '1', 500)], range)).toEqual({
+      count: 0,
+      buysMinor: 0,
+      sellsMinor: 0,
+    });
   });
 });

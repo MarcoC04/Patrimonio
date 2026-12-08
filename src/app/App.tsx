@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { HashRouter, Route, Routes } from 'react-router';
 import { ImportPage } from '../features/import/ImportPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
+import { SettingsSectionPage } from '../features/settings/SettingsSectionPage';
 import { TransactionsPage } from '../features/transactions/TransactionsPage';
 import { strings } from '../ui/strings';
 import { FiltersProvider } from '../features/filters/FiltersProvider';
@@ -38,6 +39,7 @@ export function App() {
                     <Route path="importa" element={<ImportPage />} />
                     <Route path="investimenti" element={<InvestmentsPage />} />
                     <Route path="impostazioni" element={<SettingsPage />} />
+                    <Route path="impostazioni/:section" element={<SettingsSectionPage />} />
                   </Route>
                 </Routes>
               </Suspense>

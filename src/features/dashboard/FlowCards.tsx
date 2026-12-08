@@ -1,4 +1,3 @@
-import { Link } from 'react-router';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { percentOf } from '../../domain/dashboard';
 import { portfolioSummary } from '../../domain/investments';
@@ -12,7 +11,6 @@ import {
   formatTenthsPercent,
   signedMoney,
 } from '../../ui/format';
-import { buttonClass } from '../../ui/styles';
 import { strings } from '../../ui/strings';
 import { categoryColors, chartColors, palette, tooltipStyle } from '../../ui/theme';
 import { DeltaBadge, Ring, StackedBar } from '../../ui/widgets';
@@ -307,24 +305,5 @@ export function MonthCard({ model }: { model: OverviewModel }) {
         </div>
       )}
     </Card>
-  );
-}
-
-/** Invito a categorizzare i movimenti senza categoria (compare solo se ce ne sono). */
-export function UncategorizedBanner({ count }: { count: number }) {
-  if (count === 0) return null;
-  return (
-    <section
-      aria-label={t.uncategorized.title(count)}
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warn/50 bg-warn/10 p-4"
-    >
-      <div className="min-w-0">
-        <p className="font-semibold">{t.uncategorized.title(count)}</p>
-        <p className="text-sm text-muted">{t.uncategorized.text}</p>
-      </div>
-      <Link to="/movimenti" className={`${buttonClass} no-underline`}>
-        {t.uncategorized.action}
-      </Link>
-    </section>
   );
 }

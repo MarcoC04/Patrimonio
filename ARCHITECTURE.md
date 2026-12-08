@@ -232,7 +232,7 @@ Il proprietario non ne ha bisogno: la sezione Budget è stata tolta dalla naviga
 
 Struttura (ispirata a un riferimento grafico scelto dal proprietario): in alto la **barra dei filtri**; poi il **patrimonio netto** con la **torta del patrimonio per conto e investimenti come primo grafico**; poi l'andamento nel tempo e le variazioni recenti; poi gli indicatori; poi le spese per categoria; infine i saldi dei conti, gli esercenti principali e gli investimenti. Calcoli in `src/domain/overview.ts` (funzioni pure) e `src/features/dashboard/overviewModel.ts`.
 
-- **Filtri condivisi con i Movimenti** (`src/features/filters/`): **periodo** (1M, 3M, 6M, Quest'anno, 1A, Max, Personalizzato; i periodi mobili finiscono oggi; predefinito 1A) e **conti** (uno o più; nessuno = tutti). Restano in memoria finché l'app è aperta, non si salvano. Le categorie restano un filtro dei soli Movimenti.
+- **Filtri condivisi con i Movimenti** (`src/features/filters/`): **periodo** (1M, 3M, 6M, Quest'anno, 1A, Max, Personalizzato; i periodi mobili finiscono oggi; predefinito 1A) e **conti** (uno o più; nessuno = tutti). I filtri stanno dietro un **pulsante circolare** (icona a imbuto, `FilterMenu`) in Dashboard, Movimenti e Investimenti; il pannello si apre sotto il pulsante e accanto resta scritto in parole cosa è selezionato. Investimenti usa solo il periodo: i valori sono calcolati alla fine del periodo (oggi, salvo una data finale personalizzata nel passato), l'elenco delle operazioni di ogni asset mostra solo quelle del periodo e un riepilogo dà acquisti e vendite del periodo. Restano in memoria finché l'app è aperta, non si salvano. Le categorie restano un filtro dei soli Movimenti.
 - **Patrimonio netto** = saldi dei conti scelti **+ valore degli investimenti** detenuti in quei conti (le operazioni con `account_id`; senza filtro, tutte), in EUR, alla fine del periodo. Variazione = patrimonio finale − patrimonio del giorno prima dell'inizio (per "Max": dal primo dato); la percentuale manca se il valore di partenza è 0. Saldo di un conto = saldo iniziale + movimenti fino a quel giorno; prima della data del saldo iniziale un conto vale 0. Giroconti esclusi dalle variazioni. Valute senza tasso e asset senza prezzo: esclusi e segnalati.
 - **Torta** (primo grafico): un pezzo per ogni conto con saldo positivo e uno per gli **Investimenti**; un conto in rosso non è un'attività e non compare (ma pesa sul patrimonio netto).
 - **Andamento del patrimonio**: area a pila (conti + investimenti). Punti: ogni giorno fino a 40 giorni di periodo, ogni 7 giorni fino a ~190, poi a fine mese; l'ultimo è sempre oggi.
@@ -244,6 +244,11 @@ Struttura (ispirata a un riferimento grafico scelto dal proprietario): in alto l
 - **Accessibilità**: ogni grafico ha un'etichetta testuale; le ciambelle e le barre hanno l'elenco con importo e percentuale; i grafici nel tempo hanno la tabella dei dati ("Mostra i dati"). Variazioni con freccia e segno, non solo colore.
 - **Tema scuro unico** (nessuna alternativa chiara): palette navy e indaco estratta dal riferimento in `src/ui/theme.ts` e `src/index.css`, con un test che ne verifica contrasto (≥ 4,5:1 per i testi, ≥ 3:1 per i bordi dei controlli e per i grafici) e coerenza tra i due file. Due bordi: `line` (sottile, riquadri) e `control` (ben visibile, campi e pulsanti).
 - **Build di prova** (`VITE_DEMO=1`): carica dati inventati in memoria per provare la grafica; non è inclusa nella versione pubblicata.
+
+### 7.8bis Notifiche e Impostazioni
+
+- **Campanella** (`src/app/NotificationBell.tsx`, nell'intestazione di ogni pagina): numero rosso con i movimenti senza categoria (giroconti esclusi; oltre 99 si scrive "99+"). Dal pannello "Vedi i movimenti" apre Movimenti già filtrati sui senza categoria, per ogni periodo e conto. Sostituisce l'avviso nella Dashboard.
+- **Impostazioni come elenco** (`src/features/settings/`): voci Collegamento al foglio, Conti, Categorie, Sicurezza (PIN), Esporta i dati, Informazioni. Ogni voce apre la sua schermata (`/impostazioni/<voce>`) con il ritorno all'elenco; in navigazione resta evidenziata "Impostazioni".
 
 ### 7.9 Investimenti (implementazione)
 

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router';
 import { useData } from '../../app/DataProvider';
 import { softDelete, type Dataset } from '../../data/repository';
 import type { Transaction } from '../../data/schema';
 import { formatDateIt } from '../../domain/dates';
 import { oneSidedGroups } from '../../domain/movements';
 import {
+  UNCATEGORIZED,
   filterTransactions,
   sortNewestFirst,
   totalsMinor,
@@ -21,7 +23,7 @@ import { alertClass, buttonClass, iconButtonClass, secondaryButtonClass } from '
 import { strings } from '../../ui/strings';
 import { categoryColorOf, categoryPath } from '../categories/labels';
 import { DataGate } from '../DataGate';
-import { FilterBar } from '../filters/FilterBar';
+import { FilterMenu } from '../filters/FilterMenu';
 import { useFilters } from '../filters/FiltersProvider';
 import { BulkCategorize } from './BulkCategorize';
 import { TransferPairs } from './TransferPairs';
@@ -56,7 +58,8 @@ function Summary({ transactions }: { transactions: readonly Transaction[] }) {
 
 function TransactionsView({ data }: { data: Dataset }) {
   const { save } = useData();
-  const { range, accountIds, period } = useFilters();
+  const { range, accountIds, period, setPeriod, setAccountIds } = useFilters();
+  const location = useLocation();
   const [categoryIds, setCategoryIds] = useState<readonly string[]>([]);
   const [editing, setEditing] = useState<Transaction | 'new' | null>(null);
   const [visible, setVisible] = useState(PAGE_SIZE);
@@ -111,6 +114,16 @@ function TransactionsView({ data }: { data: Dataset }) {
     [data.transactions, filter],
   );
 
+  // Dalla campanella: si vedono tutti i movimenti senza categoria, in ogni periodo e conto.
+  useEffect(() => {
+    const state: unknown = location.state;
+    if (typeof state === 'object' && state !== null && 'showUncategorized' in state) {
+      setCategoryIds([UNCATEGORIZED]);
+      setPeriod({ preset: 'MAX', from: '', to: '' });
+      setAccountIds([]);
+    }
+  }, [location.key, location.state, setPeriod, setAccountIds]);
+
   // Cambiando filtro si riparte dalla prima pagina dell'elenco.
   useEffect(() => {
     setVisible(PAGE_SIZE);
@@ -160,7 +173,7 @@ function TransactionsView({ data }: { data: Dataset }) {
         </p>
       )}
 
-      <FilterBar accounts={data.accounts} />
+      <FilterMenu accounts={data.accounts} />
       <MovementFilters
         categoryIds={categoryIds}
         categories={data.categories}

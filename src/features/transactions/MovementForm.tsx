@@ -200,7 +200,7 @@ export function MovementForm({ data, editing, onDone }: Props) {
       <div className="mb-4 rounded-lg border border-line p-3">
         <p className="mb-3 text-sm">{strings.transactions.noAccounts}</p>
         <div className="flex flex-wrap gap-2">
-          <Link to="/impostazioni" className={`${buttonClass} no-underline`}>
+          <Link to="/impostazioni/conti" className={`${buttonClass} no-underline`}>
             {strings.common.goToSettings}
           </Link>
           <button type="button" className={secondaryButtonClass} onClick={onDone}>

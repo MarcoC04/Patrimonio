@@ -33,7 +33,7 @@ export function DataGate({
           <p role="alert" className={alertClass}>
             {state.message}
           </p>
-          <Link to="/impostazioni" className={`${buttonClass} no-underline`}>
+          <Link to="/impostazioni/collegamento" className={`${buttonClass} no-underline`}>
             {strings.common.goToSettings}
           </Link>
         </div>
@@ -47,7 +47,10 @@ export function DataGate({
             <button type="button" className={buttonClass} onClick={() => void reload()}>
               {strings.common.retry}
             </button>
-            <Link to="/impostazioni" className={`${secondaryButtonClass} no-underline`}>
+            <Link
+              to="/impostazioni/collegamento"
+              className={`${secondaryButtonClass} no-underline`}
+            >
               {strings.common.goToSettings}
             </Link>
           </div>
