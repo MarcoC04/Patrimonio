@@ -256,8 +256,8 @@ describe('import di un estratto Trade Republic', () => {
       'tr.csv',
     );
     expect(summary.ok).toBe(true);
-    // lettura iniziale (3 gruppi) + UNA sola scrittura + rilettura finale (3 gruppi)
-    expect(requestCount() - before).toBe(7);
+    // lettura iniziale + UNA sola scrittura + rilettura finale
+    expect(requestCount() - before).toBe(3);
 
     // Interessi netti: 28,55 − 7,42 = 21,13 €
     const byDescription = (text: string) => data.transactions.find((t) => t.description === text);

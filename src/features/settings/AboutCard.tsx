@@ -24,6 +24,7 @@ export function AboutCard() {
   const total = lastRequest('load');
   const read = lastRequest('read');
   const ping = lastRequest('ping');
+  const readScript = lastRequest('read_script');
 
   return (
     <Card title={strings.about.title} className="mb-4">
@@ -32,6 +33,9 @@ export function AboutCard() {
         <p className="mb-3 text-sm text-muted">
           {strings.about.loadTimes(total.ms, read?.ms ?? null, ping?.ms ?? null)}
         </p>
+      )}
+      {readScript && (
+        <p className="mb-3 text-sm text-muted">{strings.about.scriptTime(readScript.ms)}</p>
       )}
       <button
         type="button"

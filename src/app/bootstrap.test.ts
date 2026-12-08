@@ -158,7 +158,7 @@ describe('loadAll', () => {
     await loadAll(client, repo); // primo avvio: crea schede e categorie
     resetRequests();
     await loadAll(client, new ScriptRepository(client));
-    expect(requests()).toBe(4); // ping + lettura in 3 gruppi di schede, chiesti insieme
+    expect(requests()).toBe(2); // ping + una sola lettura di tutte le schede
   });
 
   it('script troppo vecchio: errore chiaro e nessuna lettura', async () => {
@@ -174,7 +174,7 @@ describe('loadAll', () => {
     expect(message).toContain('Code.gs');
     expect(message).toContain('versione 0'); // indica la versione trovata
     expect(message).toContain('VITE_SCRIPT_URL'); // e la causa più probabile: indirizzo non aggiornato
-    expect(requests).toBe(4); // ping e lettura (3 gruppi) insieme; nessuna scrittura dopo l'errore
+    expect(requests).toBe(2); // ping e lettura insieme; nessuna scrittura dopo l'errore
   });
 
   it('chiave sbagliata: l’errore dello script risale senza toccare il foglio', async () => {

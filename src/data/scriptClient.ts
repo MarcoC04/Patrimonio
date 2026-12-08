@@ -107,6 +107,9 @@ export class ScriptClient {
     );
 
     recordRequest(action, performance.now() - started);
+    // Tempo speso dentro lo script (se è una versione che lo dichiara): il resto è rete e Google.
+    const serverMs = (json as { ms?: unknown } | null)?.ms;
+    if (typeof serverMs === 'number') recordRequest(`${action}_script`, serverMs);
     if (!isScriptResponse(json)) throw new ScriptError('bad_response', strings.errors.badResponse);
     if (!json.ok) throw new ScriptError(json.error, messageForScriptError(json.error));
     return json.data;

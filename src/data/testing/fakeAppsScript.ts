@@ -176,8 +176,12 @@ export function createScript(
   /** Invia il corpo grezzo allo script e restituisce il testo della risposta. */
   const post = (body: string): string => doPost({ postData: { contents: body } }).getContent();
 
-  const call = (request: Record<string, unknown>, key: string = TEST_SECRET): Reply =>
-    JSON.parse(post(JSON.stringify({ key, ...request }))) as Reply;
+  const call = (request: Record<string, unknown>, key: string = TEST_SECRET): Reply => {
+    const reply = JSON.parse(post(JSON.stringify({ key, ...request }))) as Reply & { ms?: number };
+    // `ms` (tempo dentro lo script) cambia a ogni chiamata: non fa parte del contenuto da confrontare.
+    delete reply.ms;
+    return reply;
+  };
 
   /** `fetch` finto: ogni POST arriva a doPost di Code.gs, come farebbe l'app web. */
   const fetchFn: typeof fetch = async (_input, init) =>

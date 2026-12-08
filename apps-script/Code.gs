@@ -39,12 +39,15 @@ var LOCK_WAIT_MS = 10000;
 
 function doPost(e) {
   var response;
+  var started = Date.now();
   try {
     var request = JSON.parse(e.postData.contents);
     response = handle_(request);
   } catch (err) {
     response = { ok: false, error: err && err.code ? err.code : 'server' };
   }
+  // Tempo passato dentro lo script (solo un numero): serve a capire dove si perde tempo.
+  response.ms = Date.now() - started;
   return ContentService.createTextOutput(JSON.stringify(response)).setMimeType(
     ContentService.MimeType.JSON,
   );
