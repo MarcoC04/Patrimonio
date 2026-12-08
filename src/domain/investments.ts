@@ -802,9 +802,14 @@ export function allocationByClass(summaries: readonly PositionSummary[]): ClassA
 export interface ValuePoint {
   date: string;
   valueMinor: number;
+  /** Costo (metodo del costo medio) delle quote possedute alla data, in EUR. */
+  costMinor: number;
 }
 
-/** Valore degli investimenti alle date indicate (stessi cambi per tutti i punti). */
+/**
+ * Valore degli investimenti e costo delle quote possedute alle date indicate (stessi cambi per
+ * tutti i punti). La distanza tra le due linee è il guadagno non realizzato.
+ */
 export function investmentValueSeries(
   portfolio: Portfolio,
   dates: readonly string[],
@@ -813,6 +818,9 @@ export function investmentValueSeries(
   return dates.map((date) => ({
     date,
     valueMinor: investmentsValue(portfolio, date, rates).totalMinor,
+    costMinor: sumMinor(
+      portfolio.assets.map((asset) => costBasis(asset.id, portfolio.operations, date).costMinor),
+    ),
   }));
 }
 

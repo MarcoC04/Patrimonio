@@ -14,6 +14,7 @@ import {
   flowSummary,
   monthComparison,
   monthlyFlowRange,
+  monthlySavings,
   portfolioForAccounts,
   sampleDates,
   selectAccounts,
@@ -26,11 +27,17 @@ import {
   type Merchant,
   type MonthComparison,
   type MonthFlow,
+  type MonthSavings,
   type WealthPoint,
   type WealthSlice,
 } from '../../domain/overview';
 import { previousRange, type DateRange } from '../../domain/period';
-import { categoryRows, type CategoryRow } from './categoryRows';
+import {
+  categoryChangeRows,
+  categoryRows,
+  type CategoryChangeRow,
+  type CategoryRow,
+} from './categoryRows';
 import { compareDecimals } from '../../domain/decimal';
 
 const MAX_CATEGORY_ROWS = 6;
@@ -63,7 +70,10 @@ export interface OverviewModel {
   flow: FlowSummary;
   previousFlow: FlowSummary | null;
   months: MonthFlow[];
+  savings: MonthSavings[];
   expenseRows: CategoryRow[];
+  /** Prime categorie di spesa con la variazione rispetto al periodo precedente. */
+  expenseChanges: CategoryChangeRow[];
   incomeRows: CategoryRow[];
   merchants: Merchant[];
   uncategorized: number;
@@ -142,6 +152,11 @@ export function buildOverview({
   const catRange = { from: range.from ?? '0000-01-01', to: range.to };
   const names: readonly Pick<Category, 'id' | 'name' | 'parent_id'>[] = data.categories;
 
+  const previousCatRange =
+    previous && previous.from ? { from: previous.from, to: previous.to } : null;
+  const expenseSpend = spendByCategory(scopedTxs, names, catRange);
+  const months = monthlyFlowRange(txs, range, accountIds);
+
   // Saldi dei conti alla fine del periodo
   const balances: AccountBalance[] = [];
   const missing = new Set([...trend.missing, ...split.missing]);
@@ -171,9 +186,12 @@ export function buildOverview({
     recent,
     flow,
     previousFlow,
-    months: monthlyFlowRange(txs, range, accountIds),
-    expenseRows: categoryRows(
-      spendByCategory(scopedTxs, names, catRange),
+    months,
+    savings: monthlySavings(months),
+    expenseRows: categoryRows(expenseSpend, names, MAX_CATEGORY_ROWS),
+    expenseChanges: categoryChangeRows(
+      expenseSpend,
+      previousCatRange ? spendByCategory(scopedTxs, names, previousCatRange) : null,
       names,
       MAX_CATEGORY_ROWS,
     ),

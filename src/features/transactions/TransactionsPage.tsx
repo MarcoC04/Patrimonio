@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useLocation } from 'react-router';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation } from 'react-router';
 import { useData } from '../../app/DataProvider';
 import { restore, softDelete, type Dataset } from '../../data/repository';
 import type { Transaction } from '../../data/schema';
-import { formatDateIt } from '../../domain/dates';
+import { formatDateIt, todayIso } from '../../domain/dates';
 import { oneSidedGroups } from '../../domain/movements';
 import {
   UNCATEGORIZED,
   filterTransactions,
+  groupByDay,
+  searchTransactions,
   sortNewestFirst,
   totalsMinor,
   type TransactionFilter,
@@ -23,13 +25,22 @@ import { userMessage } from '../../ui/errors';
 import { signedMoney } from '../../ui/format';
 import { ActionIcon } from '../../ui/icons';
 import { Avatar } from '../../ui/Avatar';
-import { alertClass, iconButtonClass, secondaryButtonClass } from '../../ui/styles';
+import {
+  alertClass,
+  buttonClass,
+  dangerButtonClass,
+  iconButtonClass,
+  secondaryButtonClass,
+} from '../../ui/styles';
 import { strings } from '../../ui/strings';
 import { categoryColorOf, categoryPath } from '../categories/labels';
 import { DataGate } from '../DataGate';
 import { FilterMenu } from '../filters/FilterMenu';
 import { useFilters } from '../filters/FiltersProvider';
 import { BulkCategorize } from './BulkCategorize';
+import { BulkCategoryModal } from './BulkCategoryModal';
+import { dayHeading } from './dayLabel';
+import { SearchField } from './SearchField';
 import { TransferPairs } from './TransferPairs';
 import { MovementForm } from './MovementForm';
 
@@ -78,6 +89,13 @@ function TransactionsView({
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [notice, setNotice] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [bulkCategory, setBulkCategory] = useState(false);
+  // "Oggi" si calcola una volta per apertura della pagina.
+  const today = useMemo(() => todayIso(), []);
 
   const accountNames = useMemo(
     () => new Map(data.accounts.map((a) => [a.id, a.name] as const)),
@@ -123,10 +141,18 @@ function TransactionsView({
     [range.from, range.to, period.preset, accountIds, categoryIds],
   );
 
-  const filtered = useMemo(
-    () => sortNewestFirst(filterTransactions(data.transactions, filter)),
-    [data.transactions, filter],
+  const categoryNames = useMemo(
+    () => new Map(data.categories.map((cat) => [cat.id, cat.name] as const)),
+    [data.categories],
   );
+
+  const filtered = useMemo(() => {
+    const byFilter = sortNewestFirst(filterTransactions(data.transactions, filter));
+    return searchTransactions(byFilter, deferredQuery, {
+      accountName: (id) => accountNames.get(id) ?? '',
+      categoryName: (id) => (id === null ? '' : (categoryNames.get(id) ?? '')),
+    });
+  }, [data.transactions, filter, deferredQuery, accountNames, categoryNames]);
 
   // Dalla campanella: si vedono tutti i movimenti senza categoria, in ogni periodo e conto.
   useEffect(() => {
@@ -141,7 +167,7 @@ function TransactionsView({
   // Cambiando filtro si riparte dalla prima pagina dell'elenco.
   useEffect(() => {
     setVisible(PAGE_SIZE);
-  }, [filter]);
+  }, [filter, deferredQuery]);
 
   const remove = async (tx: Transaction) => {
     setNotice(null);
@@ -186,6 +212,67 @@ function TransactionsView({
   };
 
   const shown = filtered.slice(0, visible);
+  const days = useMemo(() => groupByDay(shown), [shown]);
+
+  // Conta solo i selezionati ancora in elenco: cambiando filtro o ricerca la selezione non resta "nascosta".
+  const selectedTxs = useMemo(
+    () => filtered.filter((tx) => selected.has(tx.id)),
+    [filtered, selected],
+  );
+  const categorizable = selectedTxs.filter((tx) => tx.transfer_group_id === null);
+
+  const toggleSelected = (id: string) =>
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelected(new Set());
+  };
+
+  const removeSelected = async () => {
+    setNotice(null);
+    // Un giroconto ha due lati: si eliminano sempre insieme.
+    const groups = new Set(
+      selectedTxs.flatMap((tx) => (tx.transfer_group_id ? [tx.transfer_group_id] : [])),
+    );
+    const ids = new Set(selectedTxs.map((tx) => tx.id));
+    const targets = data.transactions.filter(
+      (tx) => ids.has(tx.id) || (tx.transfer_group_id !== null && groups.has(tx.transfer_group_id)),
+    );
+    const f = strings.transactions.select;
+    const ok = await confirm({
+      title: f.deleteTitle(selectedTxs.length),
+      message: f.deleteMessage,
+      confirmLabel: strings.common.delete,
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await save({ transactions: { update: targets.map((t) => softDelete(t)) } });
+    } catch (error) {
+      setNotice(userMessage(error));
+      return;
+    }
+    stopSelecting();
+    notify(f.deleted(selectedTxs.length), {
+      action: {
+        label: strings.feedback.undo,
+        run: async () => {
+          try {
+            await save({ transactions: { update: targets.map((t) => restore(t)) } });
+            notify(strings.feedback.undoDone);
+          } catch (error) {
+            setNotice(userMessage(error));
+          }
+        },
+      },
+    });
+  };
 
   return (
     <>
@@ -206,6 +293,19 @@ function TransactionsView({
         </Modal>
       )}
 
+      {bulkCategory && (
+        <BulkCategoryModal
+          targets={categorizable}
+          skipped={selectedTxs.length - categorizable.length}
+          categories={data.categories}
+          onClose={() => setBulkCategory(false)}
+          onDone={() => {
+            setBulkCategory(false);
+            stopSelecting();
+          }}
+        />
+      )}
+
       <TransferPairs data={data} />
       <BulkCategorize data={data} />
 
@@ -223,80 +323,152 @@ function TransactionsView({
           onChange: setCategoryIds,
         }}
       />
+      <SearchField value={query} onChange={setQuery} />
       <Summary transactions={filtered} />
 
-      <Card title={strings.transactions.title}>
+      <Card
+        title={strings.transactions.title}
+        action={
+          data.transactions.length > 0 && (
+            <button
+              type="button"
+              className={secondaryButtonClass}
+              aria-pressed={selecting}
+              onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+            >
+              <ActionIcon name="select" />
+              {selecting ? strings.transactions.select.done : strings.transactions.select.start}
+            </button>
+          )
+        }
+      >
         {data.transactions.length === 0 ? (
-          <EmptyState message={strings.pages.transactions.empty} />
+          <EmptyState message={strings.pages.transactions.empty}>
+            <button type="button" className={buttonClass} onClick={() => onAddingChange(true)}>
+              {strings.transactions.emptyActions.add}
+            </button>
+            <Link to="/importa" className={`${secondaryButtonClass} no-underline`}>
+              {strings.transactions.emptyActions.importFile}
+            </Link>
+          </EmptyState>
         ) : filtered.length === 0 ? (
-          <EmptyState message={strings.transactions.empty} />
+          query.trim() !== '' ? (
+            <EmptyState message={strings.transactions.search.noResults(query.trim())}>
+              <button type="button" className={secondaryButtonClass} onClick={() => setQuery('')}>
+                {strings.transactions.search.clear}
+              </button>
+            </EmptyState>
+          ) : (
+            <EmptyState message={strings.transactions.empty} />
+          )
         ) : (
-          <ul>
-            {shown.map((tx) => {
-              const isTransfer = tx.transfer_group_id !== null;
-              const canEdit = !isTransfer || oneSided.has(tx.transfer_group_id ?? '');
-              const category = data.categories.find((c) => c.id === tx.category_id);
-              const detail = isTransfer
-                ? (transferLabels.get(tx.transfer_group_id ?? '') ?? '')
-                : category
-                  ? categoryPath(category, data.categories)
-                  : strings.transactions.toCategorize;
-              return (
-                <li
-                  key={tx.id}
-                  className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 border-b border-line-soft py-3 last:border-b-0 sm:grid-cols-[auto_1fr_auto_auto]"
+          days.map((day) => (
+            <section
+              key={day.date}
+              aria-label={dayHeading(day.date, today, strings.transactions.day)}
+            >
+              <header className="sticky top-0 z-10 -mx-1 flex items-baseline justify-between gap-3 bg-surface px-1 pb-1 pt-3">
+                <h3 className="text-sm font-semibold text-fg">
+                  {dayHeading(day.date, today, strings.transactions.day)}
+                </h3>
+                <span
+                  className={`text-xs font-medium ${day.netMinor < 0 ? 'text-expense' : day.netMinor > 0 ? 'text-income' : 'text-muted'}`}
                 >
-                  <Avatar
-                    label={tx.description || detail}
-                    color={categoryColorOf(tx.category_id, data.categories, isTransfer)}
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{tx.description || detail}</p>
-                    <p className="truncate text-xs text-muted">
-                      {formatDateIt(tx.date)} · {accountNames.get(tx.account_id) ?? '?'} · {detail}
-                    </p>
-                    {!canEdit && (
-                      <p className="text-xs text-muted">{strings.transactions.transferEditHint}</p>
-                    )}
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p
-                      className={`font-semibold ${tx.amount_minor < 0 ? 'text-expense' : 'text-income'}`}
+                  {signedMoney(day.netMinor)}
+                </span>
+              </header>
+              <ul>
+                {day.items.map((tx) => {
+                  const isTransfer = tx.transfer_group_id !== null;
+                  const canEdit = !isTransfer || oneSided.has(tx.transfer_group_id ?? '');
+                  const category = data.categories.find((cat) => cat.id === tx.category_id);
+                  const detail = isTransfer
+                    ? (transferLabels.get(tx.transfer_group_id ?? '') ?? '')
+                    : category
+                      ? categoryPath(category, data.categories)
+                      : strings.transactions.toCategorize;
+                  const name = tx.description || detail;
+                  const body = (
+                    <>
+                      <Avatar
+                        label={name}
+                        color={categoryColorOf(tx.category_id, data.categories, isTransfer)}
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{name}</p>
+                        <p className="truncate text-xs text-muted">
+                          {accountNames.get(tx.account_id) ?? '?'} · {detail}
+                        </p>
+                        {!canEdit && !selecting && (
+                          <p className="text-xs text-muted">
+                            {strings.transactions.transferEditHint}
+                          </p>
+                        )}
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p
+                          className={`font-semibold ${tx.amount_minor < 0 ? 'text-expense' : 'text-income'}`}
+                        >
+                          {signedMoney(tx.amount_minor, tx.currency)}
+                        </p>
+                        {tx.currency !== 'EUR' && (
+                          <p className="text-xs text-muted">
+                            {strings.transactions.inEuro(signedMoney(tx.amount_base_minor))}
+                          </p>
+                        )}
+                      </div>
+                    </>
+                  );
+                  if (selecting) {
+                    return (
+                      <li key={tx.id} className="border-b border-line-soft last:border-b-0">
+                        <label className="grid min-h-14 cursor-pointer grid-cols-[auto_auto_1fr_auto] items-center gap-x-3 py-3">
+                          <input
+                            type="checkbox"
+                            checked={selected.has(tx.id)}
+                            onChange={() => toggleSelected(tx.id)}
+                            aria-label={strings.transactions.select.row(name)}
+                            className="size-5 accent-[var(--color-accent)]"
+                          />
+                          {body}
+                        </label>
+                      </li>
+                    );
+                  }
+                  return (
+                    <li
+                      key={tx.id}
+                      className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 border-b border-line-soft py-3 last:border-b-0 sm:grid-cols-[auto_1fr_auto_auto]"
                     >
-                      {signedMoney(tx.amount_minor, tx.currency)}
-                    </p>
-                    {tx.currency !== 'EUR' && (
-                      <p className="text-xs text-muted">
-                        {strings.transactions.inEuro(signedMoney(tx.amount_base_minor))}
-                      </p>
-                    )}
-                  </div>
-                  <div className="col-span-3 flex justify-end sm:col-span-1">
-                    {canEdit && (
-                      <button
-                        type="button"
-                        className={iconButtonClass()}
-                        aria-label={`${strings.common.edit}: ${tx.description || detail}`}
-                        title={strings.common.edit}
-                        onClick={() => setEditing(tx)}
-                      >
-                        <ActionIcon name="edit" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className={iconButtonClass(true)}
-                      aria-label={`${strings.common.delete}: ${tx.description || detail}`}
-                      title={strings.common.delete}
-                      onClick={() => void remove(tx)}
-                    >
-                      <ActionIcon name="trash" />
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                      {body}
+                      <div className="col-span-3 flex justify-end sm:col-span-1">
+                        {canEdit && (
+                          <button
+                            type="button"
+                            className={iconButtonClass()}
+                            aria-label={`${strings.common.edit}: ${name}`}
+                            title={strings.common.edit}
+                            onClick={() => setEditing(tx)}
+                          >
+                            <ActionIcon name="edit" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className={iconButtonClass(true)}
+                          aria-label={`${strings.common.delete}: ${name}`}
+                          title={strings.common.delete}
+                          onClick={() => void remove(tx)}
+                        >
+                          <ActionIcon name="trash" />
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))
         )}
         {filtered.length > visible && (
           <button
@@ -308,6 +480,50 @@ function TransactionsView({
           </button>
         )}
       </Card>
+
+      {/* Barra delle azioni sulla selezione: resta in basso mentre si scorre l'elenco */}
+      {selecting && (
+        <div
+          role="toolbar"
+          aria-label={strings.transactions.select.start}
+          className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 mt-3 rounded-2xl border border-control bg-surface-2 p-3 shadow-2xl shadow-black/50 md:bottom-4"
+        >
+          <p role="status" className="mb-2 text-sm font-semibold">
+            {strings.transactions.select.count(selectedTxs.length)}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={buttonClass}
+              disabled={selectedTxs.length === 0}
+              onClick={() => setBulkCategory(true)}
+            >
+              {strings.transactions.select.changeCategory}
+            </button>
+            <button
+              type="button"
+              className={dangerButtonClass}
+              disabled={selectedTxs.length === 0}
+              onClick={() => void removeSelected()}
+            >
+              {strings.transactions.select.remove}
+            </button>
+            <button
+              type="button"
+              className={secondaryButtonClass}
+              onClick={() =>
+                selectedTxs.length === filtered.length
+                  ? setSelected(new Set())
+                  : setSelected(new Set(filtered.map((tx) => tx.id)))
+              }
+            >
+              {selectedTxs.length === filtered.length
+                ? strings.transactions.select.none
+                : strings.transactions.select.all(filtered.length)}
+            </button>
+          </div>
+        </div>
+      )}
     </>
   );
 }

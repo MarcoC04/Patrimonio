@@ -1,9 +1,19 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  Bar,
+  BarChart,
+  Cell,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { percentOf } from '../../domain/dashboard';
 import { portfolioSummary } from '../../domain/investments';
 import { formatMoney } from '../../domain/money';
 import { changeOf, type Change } from '../../domain/overview';
 import { Card, EmptyState } from '../../ui/Card';
+import { ImportLink } from '../../ui/EmptyLinks';
 import { DataTable } from '../../ui/DataTable';
 import {
   formatEuroCompact,
@@ -157,7 +167,9 @@ export function FlowCard({ model }: { model: OverviewModel }) {
       }
     >
       {!hasData ? (
-        <EmptyState message={t.flow.empty} />
+        <EmptyState message={t.flow.empty}>
+          <ImportLink />
+        </EmptyState>
       ) : (
         <>
           <div role="img" aria-label={t.flow.chartLabel(rangeText)} className="h-60">
@@ -229,7 +241,9 @@ export function BreakdownCard({
   return (
     <Card title={title}>
       {rows.length === 0 ? (
-        <EmptyState message={emptyMessage} />
+        <EmptyState message={emptyMessage}>
+          <ImportLink />
+        </EmptyState>
       ) : (
         <>
           <div className="mb-4 flex items-baseline justify-between gap-3">
@@ -303,6 +317,116 @@ export function MonthCard({ model }: { model: OverviewModel }) {
           </div>
           <p className="text-sm text-muted">{t.month.lastMonth(formatMoney(previousFullMinor))}</p>
         </div>
+      )}
+    </Card>
+  );
+}
+
+/** Quanto resta ogni mese (entrate − spese): barra verde se si risparmia, rossa se si spende di più. */
+export function SavingsCard({ model }: { model: OverviewModel }) {
+  const rows = model.savings.map((m) => ({
+    label: formatMonthShort(`${m.month}-01`),
+    net: m.netMinor,
+    rateTenths: m.rateTenths,
+  }));
+  const hasData = model.months.some((m) => m.incomeMinor !== 0 || m.expenseMinor !== 0);
+  const rangeText = sinceLabel(model);
+
+  return (
+    <Card title={t.savings.title} description={rangeText}>
+      {!hasData ? (
+        <EmptyState message={t.savings.empty}>
+          <ImportLink />
+        </EmptyState>
+      ) : (
+        <>
+          <div role="img" aria-label={t.savings.chartLabel(rangeText)} className="h-60">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={rows} margin={{ left: 0, right: 8, top: 8 }}>
+                <CartesianGrid stroke={chartColors.grid} strokeDasharray="3 3" vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fontSize: 12, fill: chartColors.axis }}
+                  stroke={chartColors.grid}
+                />
+                <YAxis
+                  width={52}
+                  tick={{ fontSize: 12, fill: chartColors.axis }}
+                  stroke={chartColors.grid}
+                  tickFormatter={(value) => formatEuroCompact(Number(value))}
+                />
+                <Tooltip
+                  {...tooltipStyle}
+                  cursor={{ fill: palette.surface2 }}
+                  formatter={(value) => signedMoney(Number(value))}
+                />
+                <Bar
+                  dataKey="net"
+                  name={t.savings.net}
+                  radius={[6, 6, 0, 0]}
+                  isAnimationActive={false}
+                >
+                  {rows.map((row) => (
+                    <Cell
+                      key={row.label}
+                      fill={row.net >= 0 ? chartColors.income : chartColors.expense}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <DataTable
+            headers={[strings.dashboard.table.month, t.savings.net, t.savings.rate]}
+            rows={rows.map((r) => [
+              r.label,
+              signedMoney(r.net),
+              r.rateTenths === null ? '—' : formatTenthsPercent(r.rateTenths),
+            ])}
+          />
+        </>
+      )}
+    </Card>
+  );
+}
+
+/** Le categorie di spesa principali, ognuna a confronto con la stessa categoria nel periodo prima. */
+export function MoversCard({ model }: { model: OverviewModel }) {
+  const rows = model.expenseChanges;
+  const compared = rows.some((r) => r.change !== null);
+  return (
+    <Card title={t.movers.title} description={t.movers.hint}>
+      {rows.length === 0 ? (
+        <EmptyState message={t.movers.empty}>
+          <ImportLink />
+        </EmptyState>
+      ) : (
+        <>
+          {!compared && <p className="mb-2 text-xs text-muted">{t.movers.noCompare}</p>}
+          <ul>
+            {rows.map((row) => (
+              <li
+                key={row.key}
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line-soft py-2.5 first:border-t-0"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{row.name}</span>
+                  {row.previousMinor !== null && (
+                    <span className="block text-xs text-muted">
+                      {t.movers.previous(formatMoney(row.previousMinor))}
+                    </span>
+                  )}
+                </span>
+                <span className="flex shrink-0 flex-col items-end gap-1">
+                  <strong>{formatMoney(row.amountMinor)}</strong>
+                  {row.change !== null && (
+                    <DeltaBadge change={row.change} goodWhen="down" showPercent />
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </Card>
   );

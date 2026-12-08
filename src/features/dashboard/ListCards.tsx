@@ -5,6 +5,7 @@ import { formatDecimal } from '../../domain/decimal';
 import { portfolioSummary } from '../../domain/investments';
 import { formatMoney } from '../../domain/money';
 import { Avatar } from '../../ui/Avatar';
+import { ImportLink } from '../../ui/EmptyLinks';
 import { Card, EmptyState } from '../../ui/Card';
 import { formatTenthsPercent, signedMoney } from '../../ui/format';
 import { secondaryButtonClass } from '../../ui/styles';
@@ -34,7 +35,12 @@ export function AccountsBalanceCard({ model }: { model: OverviewModel }) {
   return (
     <Card title={t.accounts.title}>
       {model.balances.length === 0 ? (
-        <EmptyState message={t.accounts.empty} />
+        <EmptyState message={t.accounts.empty}>
+          <Link to="/impostazioni/conti" className={`${secondaryButtonClass} no-underline`}>
+            {strings.settingsList.sections.accounts.title}
+          </Link>
+          <ImportLink />
+        </EmptyState>
       ) : (
         <>
           <ul>
@@ -77,7 +83,9 @@ export function MerchantsCard({ model }: { model: OverviewModel }) {
   return (
     <Card title={t.merchants.title}>
       {model.merchants.length === 0 ? (
-        <EmptyState message={t.merchants.empty} />
+        <EmptyState message={t.merchants.empty}>
+          <ImportLink />
+        </EmptyState>
       ) : (
         <ul>
           {model.merchants.map((merchant, index) => (

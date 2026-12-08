@@ -56,7 +56,18 @@ const icons: Record<NavKey, ReactNode> = {
 };
 
 export type ActionIconName =
-  'edit' | 'trash' | 'bell' | 'filter' | 'chevron' | 'back' | 'sliders' | 'up' | 'down';
+  | 'edit'
+  | 'trash'
+  | 'bell'
+  | 'filter'
+  | 'chevron'
+  | 'back'
+  | 'sliders'
+  | 'up'
+  | 'down'
+  | 'search'
+  | 'select'
+  | 'close';
 
 const actionIcons: Record<ActionIconName, ReactNode> = {
   // Campanella delle notifiche
@@ -77,6 +88,21 @@ const actionIcons: Record<ActionIconName, ReactNode> = {
       <circle cx="9" cy="17" r="2" />
     </>
   ),
+  // Lente: ricerca
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4.5 4.5" />
+    </>
+  ),
+  // Casella spuntata: modalità selezione
+  select: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3" />
+      <path d="m8.5 12.5 2.5 2.5 4.5-5.5" />
+    </>
+  ),
+  close: <path d="M6 6l12 12M18 6 6 18" />,
   up: <path d="m6 15 6-6 6 6" />,
   down: <path d="m6 9 6 6 6-6" />,
   back: <path d="m15 6-6 6 6 6" />,

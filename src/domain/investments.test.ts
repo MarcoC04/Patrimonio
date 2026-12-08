@@ -975,9 +975,10 @@ describe('ripartizione, andamento e prezzi', () => {
   it('investmentValueSeries calcola il valore totale a ogni data', () => {
     // 28/02: A 10 x 12,00 = 12000; B 5 x 10,00 (prezzo dell acquisto) = 5000 -> 17000.
     // 31/03: A 15000 + B 10000 = 25000.
+    // Costo (A 10000 + B 5000) = 15000 a entrambe le date: non ci sono vendite.
     expect(investmentValueSeries(portfolio, ['2026-02-28', '2026-03-31'], {})).toEqual([
-      { date: '2026-02-28', valueMinor: 17000 },
-      { date: '2026-03-31', valueMinor: 25000 },
+      { date: '2026-02-28', valueMinor: 17000, costMinor: 15000 },
+      { date: '2026-03-31', valueMinor: 25000, costMinor: 15000 },
     ]);
   });
 

@@ -79,3 +79,25 @@
       0 12px 32px -16px rgb(0 0 0 / 0.6);
   }
 }
+
+/* Barra del caricamento: sale in fretta e rallenta, senza mai arrivare in fondo finché i dati non ci sono */
+@keyframes load-progress {
+  from {
+    width: 4%;
+  }
+  to {
+    width: 92%;
+  }
+}
+
+.load-bar {
+  width: 4%;
+  animation: load-progress 20s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .load-bar {
+    animation: none;
+    width: 50%;
+  }
+}

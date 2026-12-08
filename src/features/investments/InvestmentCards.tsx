@@ -1,8 +1,10 @@
 import { useId, useState } from 'react';
 import {
   Area,
-  AreaChart,
   CartesianGrid,
+  ComposedChart,
+  Legend,
+  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -58,7 +60,11 @@ export function InvestmentTrendCard({
   const first = points[0]?.date;
   const last = points[points.length - 1]?.date;
   const monthly = first !== undefined && last !== undefined && daysBetween(first, last) > 190;
-  const rows = points.map((p) => ({ label: axisLabel(p.date, monthly), value: p.valueMinor }));
+  const rows = points.map((p) => ({
+    label: axisLabel(p.date, monthly),
+    value: p.valueMinor,
+    cost: p.costMinor,
+  }));
 
   return (
     <Card title={t.trend.title} description={rangeText}>
@@ -68,7 +74,7 @@ export function InvestmentTrendCard({
         <>
           <div role="img" aria-label={t.trend.chartLabel(rangeText)} className="h-60">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={rows} margin={{ left: 0, right: 8, top: 8 }}>
+              <ComposedChart data={rows} margin={{ left: 0, right: 8, top: 8 }}>
                 <defs>
                   <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={chartColors.investments} stopOpacity={0.5} />
@@ -98,12 +104,27 @@ export function InvestmentTrendCard({
                   fill={`url(#${gradient})`}
                   isAnimationActive={false}
                 />
-              </AreaChart>
+                <Line
+                  type="monotone"
+                  dataKey="cost"
+                  name={t.trend.cost}
+                  stroke={chartColors.axis}
+                  strokeWidth={2}
+                  strokeDasharray="5 4"
+                  dot={false}
+                  isAnimationActive={false}
+                />
+                <Legend wrapperStyle={{ fontSize: 12, color: chartColors.axis }} />
+              </ComposedChart>
             </ResponsiveContainer>
           </div>
           <DataTable
-            headers={[t.trend.date, t.trend.value]}
-            rows={points.map((p) => [formatDateIt(p.date), formatMoney(p.valueMinor)])}
+            headers={[t.trend.date, t.trend.value, t.trend.cost]}
+            rows={points.map((p) => [
+              formatDateIt(p.date),
+              formatMoney(p.valueMinor),
+              formatMoney(p.costMinor),
+            ])}
           />
         </>
       )}

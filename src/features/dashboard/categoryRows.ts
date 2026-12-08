@@ -1,5 +1,6 @@
 import type { Category } from '../../data/schema';
 import { limitSpend, type CategorySpend } from '../../domain/dashboard';
+import { changeOf, type Change } from '../../domain/overview';
 import { strings } from '../../ui/strings';
 
 export interface CategoryRow {
@@ -34,4 +35,34 @@ export function categoryRows(
     });
   }
   return rows;
+}
+
+export interface CategoryChangeRow extends CategoryRow {
+  /** Spesa della stessa categoria nel periodo precedente; null se non c'è un periodo di confronto. */
+  previousMinor: number | null;
+  change: Change | null;
+}
+
+/**
+ * Le prime `max` categorie del periodo, ognuna con la spesa del periodo precedente e la
+ * variazione. Senza periodo di confronto (`previous` null) le variazioni restano vuote.
+ */
+export function categoryChangeRows(
+  current: readonly CategorySpend[],
+  previous: readonly CategorySpend[] | null,
+  categories: readonly Pick<Category, 'id' | 'name'>[],
+  max: number,
+): CategoryChangeRow[] {
+  const before = new Map((previous ?? []).map((p) => [p.categoryId, p.amountMinor] as const));
+  return categoryRows(current, categories, max)
+    .filter((row) => row.key !== '__others__')
+    .map((row) => {
+      const previousMinor =
+        previous === null ? null : (before.get(row.key === '__none__' ? null : row.key) ?? 0);
+      return {
+        ...row,
+        previousMinor,
+        change: previousMinor === null ? null : changeOf(row.amountMinor, previousMinor),
+      };
+    });
 }

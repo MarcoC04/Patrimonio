@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categoryRows } from './categoryRows';
+import { categoryChangeRows, categoryRows } from './categoryRows';
 
 const categories = [
   { id: 'a', name: 'Alimentari' },
@@ -53,5 +53,43 @@ describe('categoryRows', () => {
 
   it('senza dati restituisce un elenco vuoto', () => {
     expect(categoryRows([], categories, 6)).toEqual([]);
+  });
+});
+
+describe('categoryChangeRows', () => {
+  const current = [
+    { categoryId: 'b', amountMinor: 6000 },
+    { categoryId: 'a', amountMinor: 3000 },
+    { categoryId: null, amountMinor: 500 },
+  ];
+
+  it('confronta ogni categoria con il periodo precedente', () => {
+    // Casa: 6000 contro 5000 → +1000 (+20,0%). Alimentari: 3000 contro 4000 → -1000 (-25,0%).
+    // Senza categoria: 500 contro nulla → +500, percentuale non definita.
+    const rows = categoryChangeRows(
+      current,
+      [
+        { categoryId: 'a', amountMinor: 4000 },
+        { categoryId: 'b', amountMinor: 5000 },
+      ],
+      categories,
+      6,
+    );
+    expect(rows.map((r) => [r.name, r.previousMinor, r.change])).toEqual([
+      ['Casa', 5000, { deltaMinor: 1000, tenthsPercent: 200 }],
+      ['Alimentari', 4000, { deltaMinor: -1000, tenthsPercent: -250 }],
+      ['Da categorizzare', 0, { deltaMinor: 500, tenthsPercent: null }],
+    ]);
+  });
+
+  it('senza periodo di confronto le variazioni restano vuote', () => {
+    const rows = categoryChangeRows(current, null, categories, 2);
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => r.previousMinor === null && r.change === null)).toBe(true);
+  });
+
+  it('non include la voce "Altre categorie"', () => {
+    const rows = categoryChangeRows(current, [], categories, 1);
+    expect(rows.map((r) => r.name)).toEqual(['Casa']);
   });
 });

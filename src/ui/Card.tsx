@@ -42,7 +42,12 @@ export function Card({
   );
 }
 
-/** Messaggio per un riquadro senza dati. Testo, non solo colore. */
-export function EmptyState({ message }: { message: string }) {
-  return <p className="py-6 text-center text-sm text-muted">{message}</p>;
+/** Messaggio per un riquadro senza dati, con eventuali azioni (pulsanti) per riempirlo. */
+export function EmptyState({ message, children }: { message: string; children?: ReactNode }) {
+  return (
+    <div className="py-6 text-center">
+      <p className="text-sm text-muted">{message}</p>
+      {children && <div className="mt-3 flex flex-wrap justify-center gap-2">{children}</div>}
+    </div>
+  );
 }

@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useData } from '../app/DataProvider';
 import type { Dataset } from '../data/repository';
 import { Card } from '../ui/Card';
+import { LoadingState } from '../ui/LoadingState';
 import { secondaryButtonClass, alertClass, buttonClass } from '../ui/styles';
 import { strings } from '../ui/strings';
 
@@ -23,11 +24,7 @@ export function DataGate({
 
   return (
     <Card title={title}>
-      {state.status === 'loading' && (
-        <p role="status" className="py-4 text-sm text-muted">
-          {strings.common.loading}
-        </p>
-      )}
+      {state.status === 'loading' && <LoadingState />}
       {state.status === 'setup' && (
         <div className="space-y-3">
           <p role="alert" className={alertClass}>

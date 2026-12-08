@@ -37,7 +37,8 @@ export const palette = {
 /** Colori dei grafici (elementi grafici, non testo). */
 export const chartColors = {
   income: '#44c68e',
-  expense: '#f46f82',
+  // Più chiaro del rosso del testo: le barre larghe pesano meno sul fondo scuro
+  expense: '#f08c9a',
   flow: '#6b7cff',
   accent: '#6b7cff',
   investments: '#22b8d1',

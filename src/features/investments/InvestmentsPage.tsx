@@ -32,7 +32,7 @@ import { useToast } from '../../ui/Toast';
 import { PageHeader } from '../../ui/PageHeader';
 import { userMessage } from '../../ui/errors';
 import { formatTenthsPercent, signedMoney } from '../../ui/format';
-import { alertClass, dangerButtonClass, secondaryButtonClass } from '../../ui/styles';
+import { alertClass, buttonClass, dangerButtonClass, secondaryButtonClass } from '../../ui/styles';
 import { strings } from '../../ui/strings';
 import { chartColors } from '../../ui/theme';
 import { Sparkline } from '../../ui/widgets';
@@ -555,7 +555,15 @@ function InvestmentsView({
       <div className="mt-4">
         {summaries.length === 0 ? (
           <Card title={t.title}>
-            <EmptyState message={t.empty} />
+            <EmptyState message={t.empty}>
+              <button
+                type="button"
+                className={buttonClass}
+                onClick={() => onPanel({ kind: 'holding' })}
+              >
+                {t.addAsset}
+              </button>
+            </EmptyState>
           </Card>
         ) : (
           summaries.map((summary) => {

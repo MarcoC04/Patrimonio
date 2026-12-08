@@ -92,3 +92,84 @@ export function sortNewestFirst<T extends Pick<Transaction, 'date' | 'created_at
       b.id.localeCompare(a.id),
   );
 }
+
+// ---------------------------------------------------------------------------------------------
+// Ricerca, raggruppamento per giorno e modifiche in blocco
+// ---------------------------------------------------------------------------------------------
+
+/** Minuscolo e senza accenti: "Caffè" e "caffe" si trovano a vicenda. */
+function fold(text: string): string {
+  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+/**
+ * "12,50", "12.5", "100" → centesimi (1250, 1250, 10000); null se il testo non è un importo.
+ * Il segno si ignora: si cerca per valore assoluto, spese ed entrate insieme.
+ */
+export function parseSearchAmount(text: string): number | null {
+  const match = /^[-+]?(\d+)(?:[.,](\d{1,2}))?$/.exec(text.trim());
+  if (!match) return null;
+  const whole = Number(match[1]);
+  const cents = Number((match[2] ?? '').padEnd(2, '0'));
+  return whole * 100 + cents;
+}
+
+export interface SearchContext {
+  accountName: (accountId: string) => string;
+  /** Nome della categoria, o "" se il movimento non ne ha. */
+  categoryName: (categoryId: string | null) => string;
+}
+
+/**
+ * Cerca nei movimenti: ogni parola deve trovarsi (AND) nella descrizione, nelle note, nel nome del
+ * conto o della categoria; una parola che è un importo ("12,50", "100") trova anche i movimenti di
+ * quell'importo, nella valuta del conto o in euro.
+ */
+export function searchTransactions<
+  T extends Pick<
+    Transaction,
+    'description' | 'notes' | 'account_id' | 'category_id' | 'amount_minor' | 'amount_base_minor'
+  >,
+>(transactions: readonly T[], query: string, context: SearchContext): T[] {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [...transactions];
+  return transactions.filter((t) => {
+    const haystack = fold(
+      [
+        t.description,
+        t.notes,
+        context.accountName(t.account_id),
+        context.categoryName(t.category_id),
+      ].join(' '),
+    );
+    return words.every((word) => {
+      if (haystack.includes(word)) return true;
+      const amount = parseSearchAmount(word);
+      return (
+        amount !== null &&
+        (Math.abs(t.amount_minor) === amount || Math.abs(t.amount_base_minor) === amount)
+      );
+    });
+  });
+}
+
+export interface DayGroup<T> {
+  date: string;
+  items: T[];
+  /** Entrate − spese del giorno in EUR, giroconti esclusi. */
+  netMinor: number;
+}
+
+/** Raggruppa per giorno mantenendo l'ordine di arrivo (già dal più recente). */
+export function groupByDay<
+  T extends Pick<Transaction, 'date' | 'amount_base_minor' | 'transfer_group_id'>,
+>(transactions: readonly T[]): DayGroup<T>[] {
+  const groups: DayGroup<T>[] = [];
+  for (const tx of transactions) {
+    const last = groups[groups.length - 1];
+    if (last && last.date === tx.date) last.items.push(tx);
+    else groups.push({ date: tx.date, items: [tx], netMinor: 0 });
+  }
+  for (const group of groups) group.netMinor = totalsMinor(group.items).netMinor;
+  return groups;
+}

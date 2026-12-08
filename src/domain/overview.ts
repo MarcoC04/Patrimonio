@@ -267,6 +267,26 @@ export function monthlyFlowRange(
   return months;
 }
 
+export interface MonthSavings {
+  month: string;
+  /** Entrate − spese del mese. */
+  netMinor: number;
+  /** Risparmio sulle entrate, in decimi di punto percentuale; null senza entrate. */
+  rateTenths: number | null;
+}
+
+/** Risparmio mese per mese a partire dai flussi mensili. */
+export function monthlySavings(months: readonly MonthFlow[]): MonthSavings[] {
+  return months.map((m) => {
+    const netMinor = m.incomeMinor - m.expenseMinor;
+    return {
+      month: m.month,
+      netMinor,
+      rateTenths: m.incomeMinor > 0 ? Math.round((netMinor * 1000) / m.incomeMinor) : null,
+    };
+  });
+}
+
 export interface Merchant {
   key: string;
   /** Descrizione più breve tra quelle del gruppo (la più "pulita"). */

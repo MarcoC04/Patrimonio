@@ -57,6 +57,22 @@ export const strings = {
       ofIncome: 'delle entrate',
       perMonth: 'al mese',
     },
+    savings: {
+      title: 'Risparmio mese per mese',
+      net: 'Risparmio',
+      rate: 'Tasso',
+      empty: 'Nessun movimento nel periodo scelto.',
+      chartLabel: (range: string) => `Risparmio mese per mese ${range}`,
+    },
+    movers: {
+      title: 'Cosa è cambiato nelle spese',
+      hint: 'Le categorie dove spendi di più, a confronto con il periodo precedente.',
+      empty: 'Nessuna spesa nel periodo scelto.',
+      noCompare: 'Scegli un periodo con uno precedente (non “Max”) per vedere i confronti.',
+      previous: (amount: string) => `prima ${amount}`,
+      isNew: 'nuova',
+    },
+    importCta: 'Importa un estratto conto',
     flow: {
       title: 'Entrate e spese per mese',
       income: 'Entrate',
@@ -215,6 +231,15 @@ export const strings = {
     noneOption: '— nessuna —',
   },
 
+  loading: {
+    title: 'Sto leggendo i tuoi dati',
+    hint: 'Il foglio Google può richiedere qualche secondo.',
+    slow: 'Ci sta mettendo più del solito. Se non parte, riprova.',
+    elapsed: (seconds: number) => `${seconds} s`,
+    lastTime: (seconds: number) => `L’ultima volta ci sono voluti circa ${seconds} s.`,
+    progressLabel: 'Caricamento in corso',
+  },
+
   dashboard: {
     title: 'Dashboard',
     subtitle: 'La tua situazione finanziaria',
@@ -246,6 +271,8 @@ export const strings = {
       accounts: 'Saldi dei conti',
       merchants: 'Dove spendi di più',
       investments: 'Investimenti',
+      savings: 'Risparmio mese per mese',
+      movers: 'Cosa è cambiato nelle spese',
     },
     year: {
       groupLabel: 'Anno',
@@ -426,6 +453,7 @@ export const strings = {
       chartLabel: (range: string) => `Valore degli investimenti nel tempo, ${range}`,
       date: 'Data',
       value: 'Valore',
+      cost: 'Costo',
       sinceStart: (date: string) => `Dall’inizio al ${date}`,
     },
     allocation: {
@@ -707,6 +735,46 @@ export const strings = {
       done: (count: number) => `Categorizzati ${count} ${count === 1 ? 'movimento' : 'movimenti'}.`,
     },
     showMore: 'Mostra altri',
+    search: {
+      label: 'Cerca nei movimenti',
+      placeholder: 'Cerca: descrizione, importo, conto, categoria…',
+      clear: 'Cancella la ricerca',
+      noResults: (query: string) => `Nessun movimento corrisponde a “${query}”.`,
+    },
+    day: { today: 'Oggi', yesterday: 'Ieri' },
+    emptyActions: {
+      add: 'Aggiungi un movimento',
+      importFile: 'Importa un estratto conto',
+    },
+    select: {
+      start: 'Seleziona',
+      done: 'Fine',
+      count: (n: number) => (n === 1 ? '1 selezionato' : `${n} selezionati`),
+      all: (n: number) => `Seleziona tutti (${n})`,
+      none: 'Deseleziona',
+      row: (name: string) => `Seleziona: ${name}`,
+      changeCategory: 'Cambia categoria',
+      remove: 'Elimina',
+      categoryTitle: 'Cambia categoria',
+      categoryHint: (n: number) =>
+        n === 1
+          ? 'La nuova categoria verrà assegnata al movimento selezionato.'
+          : `La nuova categoria verrà assegnata ai ${n} movimenti selezionati.`,
+      transfersSkipped: (n: number) =>
+        n === 1
+          ? '1 giroconto selezionato non cambia categoria.'
+          : `${n} giroconti selezionati non cambiano categoria.`,
+      noneEligible: 'Tra i selezionati non c’è nessun movimento a cui cambiare categoria.',
+      pick: 'Scegli la categoria',
+      apply: (n: number) => `Applica a ${n} ${n === 1 ? 'movimento' : 'movimenti'}`,
+      categoryDone: (n: number) =>
+        n === 1 ? 'Categoria cambiata a 1 movimento.' : `Categoria cambiata a ${n} movimenti.`,
+      deleteTitle: (n: number) =>
+        n === 1 ? 'Eliminare 1 movimento?' : `Eliminare ${n} movimenti?`,
+      deleteMessage:
+        'I saldi dei conti si aggiornano; i giroconti si eliminano insieme all’altro lato. Subito dopo potrai annullare.',
+      deleted: (n: number) => (n === 1 ? '1 movimento eliminato.' : `${n} movimenti eliminati.`),
+    },
     filters: {
       title: 'Filtri',
       from: 'Dal',

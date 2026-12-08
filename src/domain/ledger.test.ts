@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   accountBalanceMinor,
   filterTransactions,
+  groupByDay,
   isTransfer,
+  parseSearchAmount,
+  searchTransactions,
   sortNewestFirst,
   totalsMinor,
   UNCATEGORIZED,
@@ -186,5 +189,82 @@ describe('isTransfer', () => {
   it('è un giroconto solo se ha transfer_group_id', () => {
     expect(isTransfer({ transfer_group_id: 'g1' })).toBe(true);
     expect(isTransfer({ transfer_group_id: null })).toBe(false);
+  });
+});
+
+describe('ricerca nei movimenti', () => {
+  const rows = [
+    {
+      ...tx('1', 'A', '2026-02-01', -1250, 'food'),
+      description: 'Caffè Roma',
+      notes: '',
+    },
+    {
+      ...tx('2', 'B', '2026-02-02', -10000, 'fun'),
+      description: 'Abbonamento film',
+      notes: 'rinnovo annuale',
+    },
+    {
+      ...tx('3', 'A', '2026-02-03', 10000, null),
+      description: 'Stipendio',
+      notes: '',
+    },
+  ];
+  const context = {
+    accountName: (id: string) => (id === 'A' ? 'Conto Principale' : 'Carta Viaggi'),
+    categoryName: (id: string | null) => (id === 'food' ? 'Ristoranti' : ''),
+  };
+  const ids = (query: string) => searchTransactions(rows, query, context).map((r) => r.id);
+
+  it('senza testo restituisce tutto', () => {
+    expect(ids('   ')).toEqual(['1', '2', '3']);
+  });
+
+  it('trova per descrizione ignorando maiuscole e accenti', () => {
+    expect(ids('CAFFE')).toEqual(['1']);
+  });
+
+  it('trova per note, conto e categoria', () => {
+    expect(ids('rinnovo')).toEqual(['2']);
+    expect(ids('viaggi')).toEqual(['2']);
+    expect(ids('ristoranti')).toEqual(['1']);
+  });
+
+  it('più parole devono essere tutte presenti', () => {
+    expect(ids('caffe roma')).toEqual(['1']);
+    expect(ids('caffe stipendio')).toEqual([]);
+  });
+
+  it('un importo trova per valore assoluto: 100 = 100,00 sia in uscita sia in entrata', () => {
+    expect(ids('100')).toEqual(['2', '3']);
+    expect(ids('12,50')).toEqual(['1']);
+    expect(ids('12.5')).toEqual(['1']);
+  });
+
+  it('parseSearchAmount riconosce solo importi veri', () => {
+    expect(parseSearchAmount('12,34')).toBe(1234);
+    expect(parseSearchAmount('-7')).toBe(700);
+    expect(parseSearchAmount('1,234')).toBeNull();
+    expect(parseSearchAmount('abc')).toBeNull();
+  });
+});
+
+describe('groupByDay', () => {
+  it('raggruppa i giorni uguali e somma entrate − spese senza i giroconti', () => {
+    // 02/03: -1000 +5000 e un giroconto -2000 (escluso) → +4000. 01/03: -300.
+    const groups = groupByDay([
+      tx('1', 'A', '2026-03-02', -1000),
+      tx('2', 'A', '2026-03-02', 5000),
+      tx('3', 'A', '2026-03-02', -2000, null, 'g1'),
+      tx('4', 'A', '2026-03-01', -300),
+    ]);
+    expect(groups.map((g) => [g.date, g.items.length, g.netMinor])).toEqual([
+      ['2026-03-02', 3, 4000],
+      ['2026-03-01', 1, -300],
+    ]);
+  });
+
+  it('nessun movimento, nessun gruppo', () => {
+    expect(groupByDay([])).toEqual([]);
   });
 });

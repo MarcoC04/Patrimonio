@@ -6,6 +6,7 @@ import {
   flowSummary,
   monthComparison,
   monthlyFlowRange,
+  monthlySavings,
   portfolioForAccounts,
   sampleDates,
   selectAccounts,
@@ -357,5 +358,22 @@ describe('monthComparison', () => {
       previousToDateMinor: 10000,
       previousFullMinor: 14000,
     });
+  });
+});
+
+describe('monthlySavings', () => {
+  it('risparmio e tasso mese per mese; senza entrate il tasso non è definito', () => {
+    // Gen: 200000 - 150000 = 50000 → 25,0% (250 decimi). Feb: 100000 - 120000 = -20000 → -20,0%.
+    // Mar: nessuna entrata, spese 3000 → -3000, tasso null.
+    const rows = monthlySavings([
+      { month: '2026-01', incomeMinor: 200000, expenseMinor: 150000 },
+      { month: '2026-02', incomeMinor: 100000, expenseMinor: 120000 },
+      { month: '2026-03', incomeMinor: 0, expenseMinor: 3000 },
+    ]);
+    expect(rows).toEqual([
+      { month: '2026-01', netMinor: 50000, rateTenths: 250 },
+      { month: '2026-02', netMinor: -20000, rateTenths: -200 },
+      { month: '2026-03', netMinor: -3000, rateTenths: null },
+    ]);
   });
 });
