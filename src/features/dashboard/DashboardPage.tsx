@@ -5,6 +5,7 @@ import {
   LAYOUT_META_KEY,
   parseLayout,
   visibleWidgets,
+  widgetsForView,
   type WidgetId,
 } from '../../domain/dashboardLayout';
 import { useData } from '../../app/DataProvider';
@@ -15,9 +16,10 @@ import { DataGate } from '../DataGate';
 import { FilterMenu } from '../filters/FilterMenu';
 import { useFilters } from '../filters/FiltersProvider';
 import { CustomizeDashboardModal } from './CustomizeDashboard';
-import { BreakdownCard, FlowCard, KpiGrid, MonthCard, SavingsCard } from './FlowCards';
+import { ViewSwitch, useDashboardView } from './ViewSwitch';
+import { BreakdownCard, KpiGrid, MonthCard, MonthlyCard } from './FlowCards';
 import { HeroCard, RecentCard, TrendCard, WealthDonutCard } from './HeroCards';
-import { AccountsBalanceCard, InvestmentsOverviewCard, MerchantsCard } from './ListCards';
+import { AccountsBalanceCard, InvestmentsOverviewCard } from './ListCards';
 import { buildOverview } from './overviewModel';
 import { useLatestRates } from './useLatestRates';
 
@@ -69,12 +71,12 @@ function DashboardView({
           totalMinor={model.flow.expenseMinor}
           emptyMessage={t.expenses.empty}
           direction="expense"
+          merchants={model.merchants}
         />
       ),
     },
     month: { span: 'normal', node: <MonthCard model={model} /> },
-    flow: { span: 'wide', node: <FlowCard model={model} /> },
-    savings: { span: 'wide', node: <SavingsCard model={model} /> },
+    flow: { span: 'wide', node: <MonthlyCard model={model} /> },
     income: {
       span: 'normal',
       node: (
@@ -85,20 +87,23 @@ function DashboardView({
           totalMinor={model.flow.incomeMinor}
           emptyMessage={t.income.empty}
           direction="income"
+          merchants={model.incomeMerchants}
         />
       ),
     },
     accounts: { span: 'normal', node: <AccountsBalanceCard model={model} /> },
-    merchants: { span: 'normal', node: <MerchantsCard model={model} /> },
     investments: { span: 'normal', node: <InvestmentsOverviewCard model={model} data={data} /> },
   };
   const spanClass = { full: 'lg:col-span-3', wide: 'lg:col-span-2', normal: '' } as const;
-  const shown = visibleWidgets(layout);
+  const [view, setView] = useDashboardView();
+  // La vista (generale, spese, entrate) filtra i riquadri senza toccare ordine e visibilità salvati.
+  const shown = widgetsForView(visibleWidgets(layout), view);
 
   return (
     <div className="space-y-4">
       {/* I movimenti senza categoria si segnalano con la campanella accanto al titolo */}
       <FilterMenu accounts={data.accounts} />
+      <ViewSwitch view={view} onChange={setView} />
 
       {shown.length === 0 && (
         <p className="card p-4 text-sm text-muted">{strings.dashboard.customize.allHidden}</p>

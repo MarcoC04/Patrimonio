@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
   Bar,
@@ -12,7 +13,7 @@ import {
 import { percentOf } from '../../domain/dashboard';
 import { portfolioSummary } from '../../domain/investments';
 import { formatMoney } from '../../domain/money';
-import { changeOf, type Change } from '../../domain/overview';
+import { changeOf, type Change, type Merchant } from '../../domain/overview';
 import { Card, EmptyState } from '../../ui/Card';
 import { ImportLink } from '../../ui/EmptyLinks';
 import { DataTable } from '../../ui/DataTable';
@@ -22,11 +23,13 @@ import {
   formatTenthsPercent,
   signedMoney,
 } from '../../ui/format';
+import { SegmentedControl } from '../../ui/SegmentedControl';
 import { strings } from '../../ui/strings';
 import { categoryColors, chartColors, palette, tooltipStyle } from '../../ui/theme';
 import { DeltaBadge, Ring, StackedBar } from '../../ui/widgets';
 import { categoryLinkState, type CategoryRow } from './categoryRows';
 import type { OverviewModel } from './overviewModel';
+import { MerchantList } from './ListCards';
 import { sinceLabel } from './HeroCards';
 
 const t = strings.overview;
@@ -134,7 +137,7 @@ export function KpiGrid({ model }: { model: OverviewModel }) {
 }
 
 /** Entrate e spese mese per mese (barre affiancate). */
-export function FlowCard({ model }: { model: OverviewModel }) {
+function FlowCard({ model, switcher }: { model: OverviewModel; switcher: ReactNode }) {
   const rows = model.months.map((m) => ({
     label: formatMonthShort(`${m.month}-01`),
     income: m.incomeMinor,
@@ -165,6 +168,7 @@ export function FlowCard({ model }: { model: OverviewModel }) {
         </ul>
       }
     >
+      {switcher}
       {!hasData ? (
         <EmptyState message={t.flow.empty}>
           <ImportLink />
@@ -223,7 +227,10 @@ const rowColor = (row: CategoryRow, index: number): string =>
     ? (categoryColors[categoryColors.length - 1] ?? palette.muted)
     : (categoryColors[index % (categoryColors.length - 1)] ?? palette.muted);
 
-/** Ripartizione per categoria: barra a segmenti e, sotto, l'elenco con importo e percentuale. */
+/**
+ * Spese o entrate del periodo, a scelta per categoria (barra a segmenti, elenco con importo e
+ * percentuale, righe cliccabili) o per azienda (le prime cinque, con logo).
+ */
 export function BreakdownCard({
   title,
   rows,
@@ -231,6 +238,7 @@ export function BreakdownCard({
   totalMinor,
   emptyMessage,
   direction,
+  merchants,
 }: {
   title: string;
   rows: readonly (CategoryRow & { previousMinor?: number | null; change?: Change | null })[];
@@ -239,15 +247,39 @@ export function BreakdownCard({
   emptyMessage: string;
   /** Spese o entrate: serve per aprire i Movimenti della categoria con lo stesso totale. */
   direction: 'expense' | 'income';
+  merchants: readonly Merchant[];
 }) {
+  const [grouping, setGrouping] = useState<'category' | 'merchant'>('category');
   // Il confronto c'è solo per le spese e solo se esiste un periodo precedente.
   const compared = rows.some((r) => r.change != null);
   return (
-    <Card title={title} {...(direction === 'expense' ? { description: t.expenses.hint } : {})}>
+    <Card
+      title={title}
+      {...(grouping === 'merchant'
+        ? { description: t.split.topFive }
+        : direction === 'expense'
+          ? { description: t.expenses.hint }
+          : {})}
+    >
+      <SegmentedControl
+        label={t.split.label}
+        value={grouping}
+        onChange={setGrouping}
+        options={[
+          { value: 'category', label: t.split.category },
+          { value: 'merchant', label: t.split.merchant },
+        ]}
+        className="mb-4 w-full sm:w-auto [&>button]:min-h-11"
+      />
       {rows.length === 0 ? (
         <EmptyState message={emptyMessage}>
           <ImportLink />
         </EmptyState>
+      ) : grouping === 'merchant' ? (
+        <MerchantList
+          merchants={merchants}
+          barColor={direction === 'expense' ? chartColors.expense : chartColors.income}
+        />
       ) : (
         <>
           <div className="mb-4 flex items-baseline justify-between gap-3">
@@ -343,7 +375,7 @@ export function MonthCard({ model }: { model: OverviewModel }) {
 }
 
 /** Quanto resta ogni mese (entrate − spese): barra verde se si risparmia, rossa se si spende di più. */
-export function SavingsCard({ model }: { model: OverviewModel }) {
+function SavingsCard({ model, switcher }: { model: OverviewModel; switcher: ReactNode }) {
   const rows = model.savings.map((m) => ({
     label: formatMonthShort(`${m.month}-01`),
     net: m.netMinor,
@@ -354,6 +386,7 @@ export function SavingsCard({ model }: { model: OverviewModel }) {
 
   return (
     <Card title={t.savings.title} description={rangeText}>
+      {switcher}
       {!hasData ? (
         <EmptyState message={t.savings.empty}>
           <ImportLink />
@@ -407,5 +440,27 @@ export function SavingsCard({ model }: { model: OverviewModel }) {
         </>
       )}
     </Card>
+  );
+}
+
+/** Grafico mensile a scelta: entrate e spese affiancate, oppure quanto resta ogni mese. */
+export function MonthlyCard({ model }: { model: OverviewModel }) {
+  const [mode, setMode] = useState<'flow' | 'savings'>('flow');
+  const switcher = (
+    <SegmentedControl
+      label={t.monthly.label}
+      value={mode}
+      onChange={setMode}
+      options={[
+        { value: 'flow', label: t.monthly.flow },
+        { value: 'savings', label: t.monthly.savings },
+      ]}
+      className="mb-4 w-full sm:w-auto [&>button]:min-h-11"
+    />
+  );
+  return mode === 'flow' ? (
+    <FlowCard model={model} switcher={switcher} />
+  ) : (
+    <SavingsCard model={model} switcher={switcher} />
   );
 }

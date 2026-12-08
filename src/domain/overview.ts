@@ -304,15 +304,18 @@ export function topMerchants(
   range: DateRange,
   ids: readonly string[],
   limit: number,
+  direction: 'expense' | 'income' = 'expense',
 ): Merchant[] {
   const groups = new Map<string, { names: string[]; amounts: number[] }>();
   for (const t of inRange(inScope(transactions, ids), range)) {
-    if (isTransfer(t) || t.amount_base_minor >= 0) continue;
+    if (isTransfer(t)) continue;
+    // Spese: solo uscite; entrate: solo entrate. Gli importi si sommano sempre positivi.
+    if (direction === 'expense' ? t.amount_base_minor >= 0 : t.amount_base_minor <= 0) continue;
     const key = suggestPattern(t.description) ?? normalizeDescription(t.description);
     if (key === '') continue;
     const group = groups.get(key) ?? { names: [], amounts: [] };
     group.names.push(t.description.trim());
-    group.amounts.push(-t.amount_base_minor);
+    group.amounts.push(Math.abs(t.amount_base_minor));
     groups.set(key, group);
   }
   return [...groups.entries()]

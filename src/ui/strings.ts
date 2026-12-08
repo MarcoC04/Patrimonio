@@ -74,7 +74,7 @@ export const strings = {
       chartLabel: (range: string) => `Entrate e spese mese per mese ${range}`,
     },
     expenses: {
-      title: 'Spese per categoria',
+      title: 'Spese',
       empty: 'Nessuna spesa nel periodo scelto.',
       total: 'Totale spese',
       hint: 'A confronto con il periodo precedente.',
@@ -82,7 +82,7 @@ export const strings = {
       previous: (amount: string) => `prima ${amount}`,
     },
     income: {
-      title: 'Entrate per categoria',
+      title: 'Entrate',
       empty: 'Nessuna entrata nel periodo scelto.',
       total: 'Totale entrate',
     },
@@ -91,9 +91,18 @@ export const strings = {
       empty: 'Nessun conto da mostrare.',
       total: 'Totale',
     },
+    split: {
+      label: 'Raggruppa per',
+      category: 'Per categoria',
+      merchant: 'Per azienda',
+      topFive: 'Le prime cinque per importo.',
+    },
+    monthly: {
+      label: 'Mostra',
+      flow: 'Entrate e spese',
+      savings: 'Risparmio',
+    },
     merchants: {
-      title: 'Dove spendi di più',
-      empty: 'Nessuna spesa nel periodo scelto.',
       count: (n: number) => (n === 1 ? '1 movimento' : `${n} movimenti`),
     },
     investments: {
@@ -235,6 +244,12 @@ export const strings = {
 
   dashboard: {
     title: 'Dashboard',
+    views: {
+      label: 'Cosa vuoi vedere',
+      general: 'Generale',
+      expenses: 'Spese',
+      income: 'Entrate',
+    },
     subtitle: 'La tua situazione finanziaria',
     customize: {
       open: 'Personalizza la dashboard',
@@ -256,14 +271,12 @@ export const strings = {
       trend: 'Andamento del patrimonio',
       recent: 'Andamento recente',
       kpis: 'Indicatori del periodo',
-      expenses: 'Spese per categoria',
+      expenses: 'Spese per categoria o azienda',
       month: 'Spese del mese',
-      flow: 'Entrate e spese',
-      income: 'Entrate per categoria',
+      flow: 'Entrate, spese e risparmio per mese',
+      income: 'Entrate per categoria o azienda',
       accounts: 'Saldi dei conti',
-      merchants: 'Dove spendi di più',
       investments: 'Investimenti',
-      savings: 'Risparmio mese per mese',
     },
     year: {
       groupLabel: 'Anno',

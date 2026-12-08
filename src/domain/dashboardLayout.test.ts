@@ -9,6 +9,7 @@ import {
   serializeLayout,
   setWidgetHidden,
   visibleWidgets,
+  widgetsForView,
 } from './dashboardLayout';
 
 describe('parseLayout', () => {
@@ -21,7 +22,7 @@ describe('parseLayout', () => {
   });
 
   it('rilegge ciò che serializeLayout ha scritto', () => {
-    const layout = setWidgetHidden(moveWidget(DEFAULT_LAYOUT, 'kpis', -1), 'merchants', true);
+    const layout = setWidgetHidden(moveWidget(DEFAULT_LAYOUT, 'kpis', -1), 'income', true);
     expect(parseLayout(serializeLayout(layout))).toEqual(layout);
   });
 
@@ -95,5 +96,26 @@ describe('moveWidgetTo', () => {
 
   it('stessa posizione o riquadro sconosciuto: nessun cambiamento', () => {
     expect(moveWidgetTo(DEFAULT_LAYOUT, 'wealth', 0)).toBe(DEFAULT_LAYOUT);
+  });
+});
+
+describe('widgetsForView', () => {
+  it('la vista generale mostra tutto, nell ordine scelto', () => {
+    expect(widgetsForView(['trend', 'kpis', 'expenses'], 'general')).toEqual([
+      'trend',
+      'kpis',
+      'expenses',
+    ]);
+  });
+
+  it('nelle viste ristrette restano solo i riquadri previsti, senza cambiare l ordine', () => {
+    const ids = DEFAULT_LAYOUT.order;
+    expect(widgetsForView(ids, 'expenses')).toEqual(['kpis', 'expenses', 'month', 'flow']);
+    expect(widgetsForView(ids, 'income')).toEqual(['kpis', 'flow', 'income']);
+    expect(widgetsForView(['flow', 'income', 'kpis'], 'income')).toEqual([
+      'flow',
+      'income',
+      'kpis',
+    ]);
   });
 });

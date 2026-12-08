@@ -75,6 +75,7 @@ export interface OverviewModel {
   expenseRows: CategoryChangeRow[];
   incomeRows: CategoryRow[];
   merchants: Merchant[];
+  incomeMerchants: Merchant[];
   uncategorized: number;
   monthCmp: MonthComparison;
   balances: AccountBalance[];
@@ -212,6 +213,7 @@ export function buildOverview({
       MAX_CATEGORY_ROWS,
     ),
     merchants: topMerchants(txs, range, accountIds, MAX_MERCHANTS),
+    incomeMerchants: topMerchants(txs, range, accountIds, MAX_MERCHANTS, 'income'),
     uncategorized: uncategorizedCount(txs, range, accountIds),
     monthCmp: monthComparison(txs, today, accountIds),
     balances,

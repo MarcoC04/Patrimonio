@@ -10,7 +10,7 @@ import { Card, EmptyState } from '../../ui/Card';
 import { formatTenthsPercent, signedMoney } from '../../ui/format';
 import { secondaryButtonClass } from '../../ui/styles';
 import { strings } from '../../ui/strings';
-import { chartColors } from '../../ui/theme';
+import type { Merchant } from '../../domain/overview';
 import { sliceColor } from './DonutCard';
 import type { OverviewModel } from './overviewModel';
 import { UnpricedNotice } from './UnpricedNotice';
@@ -77,40 +77,33 @@ export function AccountsBalanceCard({ model }: { model: OverviewModel }) {
   );
 }
 
-/** Le cinque voci di spesa più alte nel periodo, raggruppate per esercente. */
-export function MerchantsCard({ model }: { model: OverviewModel }) {
-  const top = model.merchants[0]?.amountMinor ?? 0;
+/** Le prime aziende per importo (esercenti per le spese, chi paga per le entrate), con barra relativa. */
+export function MerchantList({
+  merchants,
+  barColor,
+}: {
+  merchants: readonly Merchant[];
+  barColor: string;
+}) {
+  const top = merchants[0]?.amountMinor ?? 0;
   return (
-    <Card title={t.merchants.title}>
-      {model.merchants.length === 0 ? (
-        <EmptyState message={t.merchants.empty}>
-          <ImportLink />
-        </EmptyState>
-      ) : (
-        <ul>
-          {model.merchants.map((merchant, index) => (
-            <li key={merchant.key} className="border-t border-line-soft py-3 first:border-t-0">
-              <div className="flex items-center gap-3">
-                <MerchantAvatar label={merchant.name} color={sliceColor(index)} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{merchant.name}</p>
-                  <p className="text-xs text-muted">{t.merchants.count(merchant.count)}</p>
-                </div>
-                <p className="shrink-0 font-semibold text-expense">
-                  {formatMoney(merchant.amountMinor)}
-                </p>
-              </div>
-              <div className="mt-2 pl-[52px]">
-                <Meter
-                  percent={top > 0 ? percentOf(merchant.amountMinor, top) : 0}
-                  color={chartColors.expense}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
+    <ul>
+      {merchants.map((merchant, index) => (
+        <li key={merchant.key} className="border-t border-line-soft py-3 first:border-t-0">
+          <div className="flex items-center gap-3">
+            <MerchantAvatar label={merchant.name} color={sliceColor(index)} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium">{merchant.name}</p>
+              <p className="text-xs text-muted">{t.merchants.count(merchant.count)}</p>
+            </div>
+            <p className="shrink-0 font-semibold">{formatMoney(merchant.amountMinor)}</p>
+          </div>
+          <div className="mt-2 pl-[52px]">
+            <Meter percent={top > 0 ? percentOf(merchant.amountMinor, top) : 0} color={barColor} />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 

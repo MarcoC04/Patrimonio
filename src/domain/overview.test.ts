@@ -328,6 +328,22 @@ describe('topMerchants', () => {
   it('rispetta il limite', () => {
     expect(topMerchants(txs, range, [], 1)).toHaveLength(1);
   });
+
+  it('con "income" raggruppa le entrate per chi le versa, senza giroconti né uscite', () => {
+    const incomes = [
+      tx('A', '2026-09-10', 200000, 'Stipendio Rossi Srl'),
+      tx('A', '2026-10-10', 200000, 'Stipendio Rossi Srl'),
+      tx('A', '2026-09-12', 5000, 'Rimborso Netflix'),
+      tx('A', '2026-09-13', -9000, 'Esselunga'), // uscita: esclusa
+      tx('A', '2026-09-14', 7000, 'Giro in entrata', 'transfer', 'g'), // giroconto: escluso
+    ];
+    const rows = topMerchants(incomes, { from: '2026-09-01', to: '2026-10-31' }, [], 5, 'income');
+    // Stipendio 2.000,00 + 2.000,00 = 4.000,00 (2 volte); rimborso 50,00
+    expect(rows.map((r) => [r.amountMinor, r.count])).toEqual([
+      [400000, 2],
+      [5000, 1],
+    ]);
+  });
 });
 
 describe('uncategorizedCount', () => {
