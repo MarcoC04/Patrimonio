@@ -40,6 +40,7 @@ export const strings = {
     },
     recent: {
       title: 'Andamento recente',
+      note: 'Sempre fino a oggi: non cambia con il periodo.',
       d7: '7 giorni',
       d30: '30 giorni',
       y1: '12 mesi',
@@ -64,14 +65,6 @@ export const strings = {
       empty: 'Nessun movimento nel periodo scelto.',
       chartLabel: (range: string) => `Risparmio mese per mese ${range}`,
     },
-    movers: {
-      title: 'Cosa è cambiato nelle spese',
-      hint: 'Le categorie dove spendi di più, a confronto con il periodo precedente.',
-      empty: 'Nessuna spesa nel periodo scelto.',
-      noCompare: 'Scegli un periodo con uno precedente (non “Max”) per vedere i confronti.',
-      previous: (amount: string) => `prima ${amount}`,
-      isNew: 'nuova',
-    },
     importCta: 'Importa un estratto conto',
     flow: {
       title: 'Entrate e spese per mese',
@@ -84,6 +77,9 @@ export const strings = {
       title: 'Spese per categoria',
       empty: 'Nessuna spesa nel periodo scelto.',
       total: 'Totale spese',
+      hint: 'A confronto con il periodo precedente.',
+      noCompare: 'Scegli un periodo con uno precedente (non “Max”) per vedere i confronti.',
+      previous: (amount: string) => `prima ${amount}`,
     },
     income: {
       title: 'Entrate per categoria',
@@ -110,6 +106,7 @@ export const strings = {
     },
     month: {
       title: 'Spese del mese',
+      note: 'Mese in corso: non cambia con il periodo.',
       empty: 'Nessuna spesa questo mese.',
       lastMonth: (amount: string) => `Mese scorso: ${amount}`,
       percentOfLast: (percent: number) => `${percent}% di quanto speso lo scorso mese`,
@@ -267,7 +264,6 @@ export const strings = {
       merchants: 'Dove spendi di più',
       investments: 'Investimenti',
       savings: 'Risparmio mese per mese',
-      movers: 'Cosa è cambiato nelle spese',
     },
     year: {
       groupLabel: 'Anno',

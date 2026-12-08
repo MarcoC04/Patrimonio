@@ -15,7 +15,7 @@ import { DataGate } from '../DataGate';
 import { FilterMenu } from '../filters/FilterMenu';
 import { useFilters } from '../filters/FiltersProvider';
 import { CustomizeDashboardModal } from './CustomizeDashboard';
-import { BreakdownCard, FlowCard, KpiGrid, MonthCard, MoversCard, SavingsCard } from './FlowCards';
+import { BreakdownCard, FlowCard, KpiGrid, MonthCard, SavingsCard } from './FlowCards';
 import { HeroCard, RecentCard, TrendCard, WealthDonutCard } from './HeroCards';
 import { AccountsBalanceCard, InvestmentsOverviewCard, MerchantsCard } from './ListCards';
 import { buildOverview } from './overviewModel';
@@ -47,7 +47,7 @@ function DashboardView({
   const widgets: Record<WidgetId, { span: 'full' | 'wide' | 'normal'; node: ReactNode }> = {
     wealth: {
       span: 'wide',
-      node: <HeroCard model={model} accounts={data.accounts} rates={rates} data={data} />,
+      node: <HeroCard model={model} rates={rates} data={data} />,
     },
     wealthDonut: {
       span: 'normal',
@@ -75,7 +75,6 @@ function DashboardView({
     month: { span: 'normal', node: <MonthCard model={model} /> },
     flow: { span: 'wide', node: <FlowCard model={model} /> },
     savings: { span: 'wide', node: <SavingsCard model={model} /> },
-    movers: { span: 'normal', node: <MoversCard model={model} /> },
     income: {
       span: 'normal',
       node: (

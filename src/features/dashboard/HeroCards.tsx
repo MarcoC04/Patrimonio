@@ -18,7 +18,7 @@ import { formatEuroCompact } from '../../ui/format';
 import { strings } from '../../ui/strings';
 import { chartColors, tooltipStyle } from '../../ui/theme';
 import { BigMoney, DeltaBadge, Sparkline } from '../../ui/widgets';
-import { DonutCard, sliceColor } from './DonutCard';
+import { DonutCard } from './DonutCard';
 import type { OverviewModel } from './overviewModel';
 import { RatesNotice } from './RatesNotice';
 import { UnpricedNotice } from './UnpricedNotice';
@@ -43,12 +43,10 @@ export function sinceLabel(model: OverviewModel): string {
 /** Saldo generale: patrimonio netto, variazione nel periodo e composizione. */
 export function HeroCard({
   model,
-  accounts,
   rates,
   data,
 }: {
   model: OverviewModel;
-  accounts: readonly Account[];
   rates: RatesState;
   data: Dataset;
 }) {
@@ -64,25 +62,6 @@ export function HeroCard({
           <span className="text-sm text-muted">{sinceLabel(model)}</span>
         </div>
       </div>
-
-      {model.slices.length > 0 && (
-        <ul aria-label={t.hero.composition} className="mt-5 flex flex-wrap gap-2">
-          {model.slices.map((slice, index) => (
-            <li
-              key={slice.accountId ?? 'investments'}
-              className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-surface-2 px-3 text-sm"
-            >
-              <span
-                aria-hidden="true"
-                className="size-2.5 rounded-full"
-                style={{ backgroundColor: sliceColor(index) }}
-              />
-              <span className="text-muted">{sliceName(slice.accountId, accounts)}</span>
-              <strong className="font-semibold">{formatMoney(slice.amountMinor)}</strong>
-            </li>
-          ))}
-        </ul>
-      )}
 
       <RatesNotice rates={rates} missing={model.missing} />
       <UnpricedNotice ids={model.unpriced} assets={data.assets} />
@@ -245,7 +224,7 @@ export function TrendCard({ model, hasAccounts }: { model: OverviewModel; hasAcc
 /** Variazione del patrimonio negli ultimi 7 giorni, 30 giorni e 12 mesi (sempre fino a oggi). */
 export function RecentCard({ model }: { model: OverviewModel }) {
   return (
-    <Card title={t.recent.title}>
+    <Card title={t.recent.title} description={t.recent.note}>
       <ul className="grid grid-cols-1 gap-3">
         {model.recent.map((item) => {
           const up = item.change.deltaMinor >= 0;

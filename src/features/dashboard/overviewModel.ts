@@ -71,9 +71,8 @@ export interface OverviewModel {
   previousFlow: FlowSummary | null;
   months: MonthFlow[];
   savings: MonthSavings[];
-  expenseRows: CategoryRow[];
-  /** Prime categorie di spesa con la variazione rispetto al periodo precedente. */
-  expenseChanges: CategoryChangeRow[];
+  /** Categorie di spesa, ognuna con la spesa e la variazione rispetto al periodo precedente. */
+  expenseRows: CategoryChangeRow[];
   incomeRows: CategoryRow[];
   merchants: Merchant[];
   uncategorized: number;
@@ -91,6 +90,20 @@ export interface OverviewInput {
   accountIds: readonly string[];
   rates: RateMap;
   today: string;
+}
+
+/** Le categorie di spesa con il confronto; "Altre categorie" non ha un confronto proprio. */
+function expenseRowsWithChanges(
+  current: Parameters<typeof categoryChangeRows>[0],
+  previous: Parameters<typeof categoryChangeRows>[1],
+  names: Parameters<typeof categoryChangeRows>[2],
+): CategoryChangeRow[] {
+  const changes = new Map(
+    categoryChangeRows(current, previous, names, MAX_CATEGORY_ROWS).map((r) => [r.key, r] as const),
+  );
+  return categoryRows(current, names, MAX_CATEGORY_ROWS).map(
+    (row) => changes.get(row.key) ?? { ...row, previousMinor: null, change: null },
+  );
 }
 
 /** Tutti i numeri della panoramica per il periodo e i conti scelti. Funzione pura. */
@@ -188,12 +201,10 @@ export function buildOverview({
     previousFlow,
     months,
     savings: monthlySavings(months),
-    expenseRows: categoryRows(expenseSpend, names, MAX_CATEGORY_ROWS),
-    expenseChanges: categoryChangeRows(
+    expenseRows: expenseRowsWithChanges(
       expenseSpend,
       previousCatRange ? spendByCategory(scopedTxs, names, previousCatRange) : null,
       names,
-      MAX_CATEGORY_ROWS,
     ),
     incomeRows: categoryRows(
       incomeByCategory(scopedTxs, names, catRange),

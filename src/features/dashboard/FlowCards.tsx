@@ -61,7 +61,7 @@ function StatTile({
   );
 }
 
-/** Indicatori del periodo: entrate, spese, risparmio, tasso, spesa media, liquidità, investimenti. */
+/** Indicatori del periodo: entrate, spese, risparmio (con il confronto), tasso, spesa media, rendimento. */
 export function KpiGrid({ model }: { model: OverviewModel }) {
   const { flow, previousFlow } = model;
   const vs = (current: number, previous: number | undefined) =>
@@ -75,7 +75,7 @@ export function KpiGrid({ model }: { model: OverviewModel }) {
   const note = compared ? t.kpi.vsPrevious : undefined;
 
   return (
-    <section aria-label={strings.dashboard.title} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <section aria-label={strings.dashboard.title} className="grid grid-cols-2 gap-3 lg:grid-cols-3">
       <StatTile
         label={t.kpi.income}
         value={formatMoney(flow.incomeMinor)}
@@ -113,8 +113,6 @@ export function KpiGrid({ model }: { model: OverviewModel }) {
         value={formatMoney(flow.avgMonthlyExpenseMinor)}
         note={t.kpi.perMonth}
       />
-      <StatTile label={t.kpi.liquidity} value={formatMoney(model.wealth.accountsMinor)} />
-      <StatTile label={t.kpi.investments} value={formatMoney(model.wealth.investmentsMinor)} />
       <StatTile
         label={t.kpi.roi}
         value={
@@ -235,15 +233,17 @@ export function BreakdownCard({
   direction,
 }: {
   title: string;
-  rows: readonly CategoryRow[];
+  rows: readonly (CategoryRow & { previousMinor?: number | null; change?: Change | null })[];
   totalLabel: string;
   totalMinor: number;
   emptyMessage: string;
   /** Spese o entrate: serve per aprire i Movimenti della categoria con lo stesso totale. */
   direction: 'expense' | 'income';
 }) {
+  // Il confronto c'è solo per le spese e solo se esiste un periodo precedente.
+  const compared = rows.some((r) => r.change != null);
   return (
-    <Card title={title}>
+    <Card title={title} {...(direction === 'expense' ? { description: t.expenses.hint } : {})}>
       {rows.length === 0 ? (
         <EmptyState message={emptyMessage}>
           <ImportLink />
@@ -262,6 +262,9 @@ export function BreakdownCard({
               amountMinor: r.amountMinor,
             }))}
           />
+          {direction === 'expense' && !compared && (
+            <p className="mt-3 text-xs text-muted">{t.expenses.noCompare}</p>
+          )}
           <ul className="mt-3">
             {rows.map((row, index) => (
               <li key={row.key} className="border-t border-line-soft first:border-t-0">
@@ -279,9 +282,18 @@ export function BreakdownCard({
                     />
                     <span className="truncate">{row.name}</span>
                   </span>
-                  <span className="shrink-0 text-right">
-                    <strong>{formatMoney(row.amountMinor)}</strong>{' '}
-                    <span className="text-muted">{percentOf(row.amountMinor, totalMinor)}%</span>
+                  <span className="flex shrink-0 flex-col items-end gap-1 text-right">
+                    <span>
+                      <strong>{formatMoney(row.amountMinor)}</strong>{' '}
+                      <span className="text-muted">{percentOf(row.amountMinor, totalMinor)}%</span>
+                    </span>
+                    {row.change != null && (
+                      <span className="flex items-center gap-2 text-xs text-muted">
+                        {row.previousMinor != null &&
+                          t.expenses.previous(formatMoney(row.previousMinor))}
+                        <DeltaBadge change={row.change} goodWhen="down" showPercent />
+                      </span>
+                    )}
                   </span>
                 </Link>
               </li>
@@ -299,7 +311,7 @@ export function MonthCard({ model }: { model: OverviewModel }) {
   const percent = previousFullMinor > 0 ? percentOf(currentMinor, previousFullMinor) : 0;
   const over = previousFullMinor > 0 && currentMinor > previousFullMinor;
   return (
-    <Card title={t.month.title}>
+    <Card title={t.month.title} description={t.month.note}>
       {currentMinor === 0 && previousFullMinor === 0 ? (
         <EmptyState message={t.month.empty} />
       ) : (
@@ -392,52 +404,6 @@ export function SavingsCard({ model }: { model: OverviewModel }) {
               r.rateTenths === null ? '—' : formatTenthsPercent(r.rateTenths),
             ])}
           />
-        </>
-      )}
-    </Card>
-  );
-}
-
-/** Le categorie di spesa principali, ognuna a confronto con la stessa categoria nel periodo prima. */
-export function MoversCard({ model }: { model: OverviewModel }) {
-  const rows = model.expenseChanges;
-  const compared = rows.some((r) => r.change !== null);
-  return (
-    <Card title={t.movers.title} description={t.movers.hint}>
-      {rows.length === 0 ? (
-        <EmptyState message={t.movers.empty}>
-          <ImportLink />
-        </EmptyState>
-      ) : (
-        <>
-          {!compared && <p className="mb-2 text-xs text-muted">{t.movers.noCompare}</p>}
-          <ul>
-            {rows.map((row) => (
-              <li key={row.key} className="border-t border-line-soft first:border-t-0">
-                <Link
-                  to="/movimenti"
-                  state={categoryLinkState(row, 'expense')}
-                  aria-label={strings.dashboard.categories.openMovements(row.name)}
-                  className="-mx-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg px-2 py-2.5 text-fg no-underline hover:bg-surface-2"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{row.name}</span>
-                    {row.previousMinor !== null && (
-                      <span className="block text-xs text-muted">
-                        {t.movers.previous(formatMoney(row.previousMinor))}
-                      </span>
-                    )}
-                  </span>
-                  <span className="flex shrink-0 flex-col items-end gap-1">
-                    <strong>{formatMoney(row.amountMinor)}</strong>
-                    {row.change !== null && (
-                      <DeltaBadge change={row.change} goodWhen="down" showPercent />
-                    )}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
         </>
       )}
     </Card>

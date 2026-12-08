@@ -14,7 +14,6 @@ export const WIDGET_IDS = [
   'month',
   'flow',
   'savings',
-  'movers',
   'income',
   'accounts',
   'merchants',
