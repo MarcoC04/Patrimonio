@@ -1,5 +1,12 @@
+import coopvoce from '../assets/brands/coopvoce.svg';
+import ebay from '../assets/brands/ebay.svg';
+import eldorado from '../assets/brands/eldorado.png';
+import g2a from '../assets/brands/g2a.svg';
+import traderepublic from '../assets/brands/traderepublic.svg';
+import verymobile from '../assets/brands/verymobile.svg';
 import {
   siAirbnb,
+  siAlipay,
   siAliexpress,
   siApple,
   siApplemusic,
@@ -15,11 +22,9 @@ import {
   siDiscord,
   siDropbox,
   siEasyjet,
-  siEbay,
   siEpicgames,
   siFacebook,
   siFineco,
-  siG2a,
   siGithub,
   siGodaddy,
   siGoogle,
@@ -79,8 +84,10 @@ export interface Brand {
   name: string;
   /** Colore del marchio (#rrggbb). */
   color: string;
-  /** Logo vettoriale incluso nell'app; assente per i marchi senza logo disponibile (si usa la sigla). */
+  /** Logo monocromatico (tracciato SVG 24x24) incluso nell'app. */
   icon?: { path: string };
+  /** Logo a colori (file incluso nell'app), mostrato su fondo bianco. */
+  image?: string;
 }
 
 interface Entry {
@@ -89,6 +96,9 @@ interface Entry {
   name: string;
   color: string;
   icon?: SimpleIcon;
+  /** Tracciato SVG 24x24 disegnato a mano, per i marchi senza logo nella libreria. */
+  path?: string;
+  image?: string;
 }
 
 /**
@@ -125,12 +135,29 @@ const ENTRIES: readonly Entry[] = [
   { keywords: ['shopify'], name: 'Shopify', color: '#7ab55c', icon: siShopify },
   { keywords: ['stripe'], name: 'Stripe', color: '#635bff', icon: siStripe },
   { keywords: ['paypal'], name: 'PayPal', color: '#0070e0', icon: siPaypal },
-  { keywords: ['ebay'], name: 'eBay', color: '#e53238', icon: siEbay },
-  { keywords: ['g2a'], name: 'G2A', color: '#f05f00', icon: siG2a },
+  { keywords: ['ebay'], name: 'eBay', color: '#e53238', image: ebay },
+  { keywords: ['g2a'], name: 'G2A', color: '#f05f00', image: g2a },
+  {
+    keywords: ['kinguin'],
+    name: 'Kinguin',
+    color: '#f5a800',
+    path: 'M2.5 18.5 1.5 7l5.6 4.6L12 4.5l4.9 7.1L22.5 7l-1 11.5ZM3 20h18v1.8H3Z',
+  },
+  { keywords: ['eldorado'], name: 'Eldorado', color: '#fdb614', image: eldorado },
+  { keywords: ['alipay', 'ant group'], name: 'Alipay', color: '#1677ff', icon: siAlipay },
+  { keywords: ['trade republic'], name: 'Trade Republic', color: '#ffffff', image: traderepublic },
+  { keywords: ['coopvoce', 'coop voce'], name: 'CoopVoce', color: '#e2001a', image: coopvoce },
+  {
+    keywords: ['very mobile', 'verymobile'],
+    name: 'Very Mobile',
+    color: '#0c9a3b',
+    image: verymobile,
+  },
   { keywords: ['amazon', 'amzn'], name: 'Amazon', color: '#ff9900' },
   { keywords: ['aliexpress'], name: 'AliExpress', color: '#e62e04', icon: siAliexpress },
   { keywords: ['zalando'], name: 'Zalando', color: '#ff6900', icon: siZalando },
-  { keywords: ['vinted'], name: 'Vinted', color: '#09b1ba', icon: siVinted },
+  // MangoPay è il servizio di pagamento che compare negli estratti conto di Vinted
+  { keywords: ['vinted', 'mangopay'], name: 'Vinted', color: '#09b1ba', icon: siVinted },
   { keywords: ['netflix'], name: 'Netflix', color: '#e50914', icon: siNetflix },
   { keywords: ['spotify'], name: 'Spotify', color: '#1ed760', icon: siSpotify },
   { keywords: ['dazn'], name: 'DAZN', color: '#f8f8f5', icon: siDazn },
@@ -235,6 +262,8 @@ export function brandFor(description: string): Brand | null {
         name: found.entry.name,
         color: found.entry.color,
         ...(found.entry.icon ? { icon: { path: found.entry.icon.path } } : {}),
+        ...(found.entry.path ? { icon: { path: found.entry.path } } : {}),
+        ...(found.entry.image ? { image: found.entry.image } : {}),
       }
     : null;
   if (cache.size > 2000) cache.clear();

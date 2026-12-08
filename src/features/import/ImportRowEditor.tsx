@@ -5,7 +5,9 @@ import { learnableText, suggestPattern } from '../../domain/rules';
 import type { PlannedRow } from '../../import/plan';
 import { signedMoney } from '../../ui/format';
 import { inputClass } from '../../ui/styles';
+import { MerchantAvatar } from '../../ui/Avatar';
 import { strings } from '../../ui/strings';
+import { palette } from '../../ui/theme';
 import { categoryPath, sortedCategories } from '../categories/labels';
 
 interface Props {
@@ -49,6 +51,7 @@ export function ImportRowEditor({ row, categories, problems, onChange }: Props) 
           onChange={(e) => onChange({ include: e.target.checked })}
           className="mt-1 size-6 shrink-0 accent-[var(--color-accent)]"
         />
+        <MerchantAvatar label={row.description} color={palette.muted} />
         <div className="min-w-0 flex-1">
           <label htmlFor={`${idBase}-include`} className="block font-medium">
             {row.description || t.line(row.line)}

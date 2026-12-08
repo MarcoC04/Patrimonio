@@ -4,6 +4,7 @@ import {
   WIDGET_IDS,
   isDefaultLayout,
   moveWidget,
+  moveWidgetTo,
   parseLayout,
   serializeLayout,
   setWidgetHidden,
@@ -74,5 +75,25 @@ describe('visibleWidgets e isDefaultLayout', () => {
     expect(isDefaultLayout(DEFAULT_LAYOUT)).toBe(true);
     expect(isDefaultLayout(moveWidget(DEFAULT_LAYOUT, 'trend', 1))).toBe(false);
     expect(isDefaultLayout(setWidgetHidden(DEFAULT_LAYOUT, 'trend', true))).toBe(false);
+  });
+});
+
+describe('moveWidgetTo', () => {
+  const order = DEFAULT_LAYOUT.order;
+
+  it('porta un riquadro in una posizione precisa, spostando gli altri', () => {
+    const moved = moveWidgetTo(DEFAULT_LAYOUT, 'kpis', 0);
+    expect(moved.order.slice(0, 3)).toEqual(['kpis', order[0], order[1]]);
+    expect(moved.order).toHaveLength(order.length);
+  });
+
+  it('verso il fondo e oltre i bordi si ferma all’ultimo posto', () => {
+    const moved = moveWidgetTo(DEFAULT_LAYOUT, 'wealth', 999);
+    expect(moved.order[moved.order.length - 1]).toBe('wealth');
+    expect(moveWidgetTo(DEFAULT_LAYOUT, 'trend', -5).order[0]).toBe('trend');
+  });
+
+  it('stessa posizione o riquadro sconosciuto: nessun cambiamento', () => {
+    expect(moveWidgetTo(DEFAULT_LAYOUT, 'wealth', 0)).toBe(DEFAULT_LAYOUT);
   });
 });

@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { Dataset } from '../../data/repository';
 import { todayIso } from '../../domain/dates';
 import {
@@ -7,12 +7,14 @@ import {
   visibleWidgets,
   type WidgetId,
 } from '../../domain/dashboardLayout';
+import { useData } from '../../app/DataProvider';
+import { ActionIcon } from '../../ui/icons';
 import { PageHeader } from '../../ui/PageHeader';
 import { strings } from '../../ui/strings';
 import { DataGate } from '../DataGate';
 import { FilterMenu } from '../filters/FilterMenu';
 import { useFilters } from '../filters/FiltersProvider';
-import { CustomizeDashboard } from './CustomizeDashboard';
+import { CustomizeDashboardModal } from './CustomizeDashboard';
 import { BreakdownCard, FlowCard, KpiGrid, MonthCard, MoversCard, SavingsCard } from './FlowCards';
 import { HeroCard, RecentCard, TrendCard, WealthDonutCard } from './HeroCards';
 import { AccountsBalanceCard, InvestmentsOverviewCard, MerchantsCard } from './ListCards';
@@ -21,7 +23,15 @@ import { useLatestRates } from './useLatestRates';
 
 const t = strings.overview;
 
-function DashboardView({ data }: { data: Dataset }) {
+function DashboardView({
+  data,
+  customizing,
+  onCustomizingChange,
+}: {
+  data: Dataset;
+  customizing: boolean;
+  onCustomizingChange: (open: boolean) => void;
+}) {
   const { range, accountIds } = useFilters();
   const rates = useLatestRates(data.accounts, data.assets);
   // "Oggi" si calcola una volta per apertura: il periodo e i confronti restano coerenti.
@@ -100,17 +110,44 @@ function DashboardView({ data }: { data: Dataset }) {
         ))}
       </div>
 
-      {/* Sempre in fondo: da qui si scelgono i riquadri da vedere e il loro ordine */}
-      <CustomizeDashboard layout={layout} />
+      {customizing && (
+        <CustomizeDashboardModal layout={layout} onClose={() => onCustomizingChange(false)} />
+      )}
     </div>
   );
 }
 
 export function DashboardPage() {
+  const { state } = useData();
+  const [customizing, setCustomizing] = useState(false);
   return (
     <>
-      <PageHeader icon="dashboard" showBell title={strings.dashboard.title} />
-      <DataGate title={strings.dashboard.title}>{(data) => <DashboardView data={data} />}</DataGate>
+      <PageHeader
+        icon="dashboard"
+        showBell
+        title={strings.dashboard.title}
+        actions={
+          <button
+            type="button"
+            aria-label={strings.dashboard.customize.open}
+            title={strings.dashboard.customize.open}
+            disabled={state.status !== 'ready'}
+            onClick={() => setCustomizing(true)}
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-control bg-surface-2 text-muted transition-colors hover:text-fg disabled:opacity-50"
+          >
+            <ActionIcon name="sliders" />
+          </button>
+        }
+      />
+      <DataGate title={strings.dashboard.title}>
+        {(data) => (
+          <DashboardView
+            data={data}
+            customizing={customizing}
+            onCustomizingChange={setCustomizing}
+          />
+        )}
+      </DataGate>
     </>
   );
 }

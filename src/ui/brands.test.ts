@@ -26,6 +26,18 @@ describe('brandFor', () => {
     expect(brandFor('Facebook')?.icon?.path.length).toBeGreaterThan(10);
   });
 
+  it('riconosce i marchi richiesti: loghi a colori, tracciati e sigle', () => {
+    expect(brandFor('EBAY COMMERCE UK')?.image).toBeTruthy();
+    expect(brandFor('G2A.COM LIMITED')?.image).toBeTruthy();
+    expect(brandFor('Kinguin.net')?.icon?.path.length).toBeGreaterThan(10);
+    expect(brandFor('ELDORADO.GG')?.image).toBeTruthy();
+    expect(brandFor('ALIPAY SINGAPORE')?.name).toBe('Alipay');
+    expect(brandFor('Trade Republic Bank')?.image).toBeTruthy();
+    expect(brandFor('COOPVOCE RICARICA')?.image).toBeTruthy();
+    expect(brandFor('Very Mobile ricarica')?.image).toBeTruthy();
+    expect(brandFor('MANGOPAY SA')?.name).toBe('Vinted');
+  });
+
   it('un negozio sconosciuto non ha marchio', () => {
     expect(brandFor('Bar Mario Roma')).toBeNull();
     expect(brandFor('')).toBeNull();

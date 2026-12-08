@@ -248,11 +248,10 @@ export const strings = {
       hint: 'Scegli quali riquadri vedere e in che ordine.',
       title: 'Personalizza la dashboard',
       intro:
-        'Spunta i riquadri da mostrare e usa le frecce per cambiarne l’ordine. La scelta vale su tutti i tuoi dispositivi.',
+        'Spunta i riquadri da mostrare e trascina le maniglie per cambiarne l’ordine (da tastiera: frecce su e giù sulla maniglia). La scelta vale su tutti i tuoi dispositivi.',
+      drag: (name: string) => `Trascina per spostare: ${name}`,
       show: 'Mostra',
       hiddenTag: 'nascosto',
-      moveUp: (name: string) => `Sposta su: ${name}`,
-      moveDown: (name: string) => `Sposta giù: ${name}`,
       reset: 'Ripristina ordine iniziale',
       saved: 'Dashboard aggiornata.',
       allHidden:

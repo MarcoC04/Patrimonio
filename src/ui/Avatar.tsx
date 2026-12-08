@@ -38,6 +38,17 @@ function luminance(hex: string): number {
 export function MerchantAvatar({ label, color }: AvatarProps) {
   const brand = brandFor(label);
   if (!brand) return <Avatar label={label} color={color} />;
+  // Logo a colori: su fondo bianco, così si legge anche il nero e il bianco dei marchi.
+  if (brand.image) {
+    return (
+      <span
+        aria-hidden="true"
+        className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-white p-1.5"
+      >
+        <img src={brand.image} alt="" className="size-full object-contain" />
+      </span>
+    );
+  }
   // Marchi quasi neri o quasi bianchi: sfondo neutro per non sparire sul tema scuro.
   const light = luminance(brand.color) > 0.7;
   const background = brand.color;

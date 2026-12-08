@@ -73,7 +73,7 @@ export function Shell() {
 
       <nav
         aria-label={strings.nav.label}
-        className="fixed inset-x-0 bottom-0 grid grid-cols-5 rounded-t-2xl border-t border-line bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 rounded-t-2xl border-t border-line bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
         {NAV_ITEMS.map((item) => (
           <NavLink key={item.path} to={item.path} end={item.path === '/'} className={bottomLink}>

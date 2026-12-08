@@ -552,7 +552,6 @@ export function TransactionsPage() {
     <>
       <PageHeader
         icon="transactions"
-        showBell
         title={strings.transactions.title}
         actions={
           <>

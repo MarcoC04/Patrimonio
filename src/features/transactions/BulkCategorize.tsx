@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { MerchantAvatar } from '../../ui/Avatar';
 import { useData } from '../../app/DataProvider';
 import type { Dataset } from '../../data/repository';
 import { formatDateIt } from '../../domain/dates';
@@ -13,6 +14,7 @@ import { userMessage } from '../../ui/errors';
 import { signedMoney } from '../../ui/format';
 import { alertClass, buttonClass, secondaryButtonClass } from '../../ui/styles';
 import { strings } from '../../ui/strings';
+import { palette } from '../../ui/theme';
 import { categoryPath } from '../categories/labels';
 
 const t = strings.transactions.bulk;
@@ -151,6 +153,7 @@ export function BulkCategorize({ data }: { data: Dataset }) {
                           onChange={(e) => toggle(transaction.id, e.target.checked)}
                           className="size-5 shrink-0 accent-[var(--color-accent)]"
                         />
+                        <MerchantAvatar label={transaction.description} color={palette.muted} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm">{transaction.description}</span>
                           <span className="block text-xs text-muted">

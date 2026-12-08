@@ -85,6 +85,22 @@ export function moveWidget(
   return { ...layout, order };
 }
 
+/** Porta un riquadro in una posizione precisa dell'elenco (0 = primo); fuori misura si ferma ai bordi. */
+export function moveWidgetTo(
+  layout: DashboardLayout,
+  id: WidgetId,
+  toIndex: number,
+): DashboardLayout {
+  const from = layout.order.indexOf(id);
+  if (from < 0) return layout;
+  const to = Math.max(0, Math.min(layout.order.length - 1, toIndex));
+  if (to === from) return layout;
+  const order = [...layout.order];
+  order.splice(from, 1);
+  order.splice(to, 0, id);
+  return { ...layout, order };
+}
+
 export function setWidgetHidden(
   layout: DashboardLayout,
   id: WidgetId,
