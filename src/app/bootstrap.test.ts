@@ -90,8 +90,8 @@ describe('loadAll', () => {
       },
     });
     const data = await loadAll(client, new ScriptRepository(client));
-    // Le categorie predefinite non si aggiungono; solo "Ads", richiesta dal secondo gruppo di regole.
-    expect(data.categories.map((c) => c.name)).toEqual(['Mia categoria', 'Ads']);
+    // Le categorie predefinite iniziali non si aggiungono; solo quelle arrivate dopo (Ads e Regalo).
+    expect(data.categories.map((c) => c.name)).toEqual(['Mia categoria', 'Ads', 'Regalo']);
     expect(data.meta['defaults_seeded']).toBe('1');
   });
 
@@ -189,5 +189,24 @@ describe('loadAll', () => {
       code: 'unauthorized',
     });
     expect(script.spreadsheet.sheets.size).toBe(0);
+  });
+
+  it('chi usa già l’app riceve la categoria Regalo una sola volta; se la cancella non torna', async () => {
+    const { client, repo } = setup();
+    await repo.init();
+    await repo.load();
+    const first = await loadAll(client, new ScriptRepository(client));
+    const regalo = first.categories.filter((c) => c.name === 'Regalo' && c.kind === 'income');
+    expect(regalo).toHaveLength(1);
+    expect(first.meta['default_categories_v3_seeded']).toBe('1');
+
+    // Cancellata dall'utente: al prossimo avvio non viene ricreata.
+    const mine = regalo[0];
+    if (!mine) throw new Error('categoria di prova mancante');
+    await repo.save({
+      categories: { update: [{ ...mine, deleted: true, updated_at: '2026-06-01T00:00:00.000Z' }] },
+    });
+    const second = await loadAll(client, new ScriptRepository(client));
+    expect(second.categories.filter((c) => c.name === 'Regalo')).toHaveLength(0);
   });
 });

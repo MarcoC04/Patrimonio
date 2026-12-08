@@ -263,12 +263,13 @@ describe('integrità', () => {
 });
 
 describe('categorie predefinite', () => {
-  it('12 spese, 4 entrate e 1 giroconto, con Shopping, Ads e Rimborsi', () => {
+  it('12 spese, 5 entrate e 1 giroconto, con Shopping, Ads, Rimborsi e Regalo', () => {
     const count = (kind: Category['kind']) =>
       DEFAULT_CATEGORIES.filter((c) => c.kind === kind).length;
     expect(count('expense')).toBe(12);
     expect(DEFAULT_CATEGORIES).toContainEqual({ name: 'Ads', kind: 'expense' });
-    expect(count('income')).toBe(4);
+    expect(count('income')).toBe(5);
+    expect(DEFAULT_CATEGORIES).toContainEqual({ name: 'Regalo', kind: 'income' });
     expect(count('transfer')).toBe(1);
     expect(DEFAULT_CATEGORIES).toContainEqual({ name: 'Shopping', kind: 'expense' });
     expect(DEFAULT_CATEGORIES).toContainEqual({ name: 'Rimborsi', kind: 'income' });

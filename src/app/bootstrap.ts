@@ -1,7 +1,7 @@
 import { applyChanges } from '../data/dataset';
 import type { ChangeSet, Dataset, Repository } from '../data/repository';
 import { MIN_SCRIPT_VERSION, ScriptError, type ScriptClient } from '../data/scriptClient';
-import { buildDefaultCategories } from '../domain/defaultCategories';
+import { buildDefaultCategories, buildMissingCategories } from '../domain/defaultCategories';
 import { buildDefaultRules, buildExtraRules, buildTransferRules } from '../domain/defaultRules';
 import { strings } from '../ui/strings';
 
@@ -48,7 +48,9 @@ export async function loadAll(
   const seedTransfers = data.meta['default_transfer_rules_seeded'] !== '1';
   // Secondo gruppo di regole (con la categoria Ads): aggiunto una volta sola anche ai fogli già in uso.
   const seedExtra = data.meta['default_rules_v2_seeded'] !== '1';
-  if (!seedCategories && !seedRules && !seedTransfers && !seedExtra) return data;
+  // Categorie aggiunte in seguito (es. Regalo): create una volta sola anche per chi ha già le altre.
+  const seedLater = data.meta['default_categories_v3_seeded'] !== '1';
+  if (!seedCategories && !seedRules && !seedTransfers && !seedExtra && !seedLater) return data;
 
   const changes: ChangeSet = { meta: {} };
   const meta: Record<string, string> = {};
@@ -86,6 +88,17 @@ export async function loadAll(
     }
     if (extra.rules.length > 0) {
       changes.categorizationRules = { insert: [...planned, ...extra.rules] };
+    }
+  }
+  if (seedLater) {
+    meta['default_categories_v3_seeded'] = '1';
+    const known = [...data.categories, ...(changes.categories?.insert ?? [])];
+    const created = buildMissingCategories(known, undefined, now);
+    if (created.length > 0) {
+      changes.categories = {
+        ...changes.categories,
+        insert: [...(changes.categories?.insert ?? []), ...created],
+      };
     }
   }
   changes.meta = meta;
