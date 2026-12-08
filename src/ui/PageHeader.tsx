@@ -12,22 +12,24 @@ interface PageHeaderProps {
   right?: ReactNode;
 }
 
-/** Intestazione di pagina: icona, titolo e campanella delle notifiche accanto; a destra la data di oggi. */
+/** Intestazione di pagina: icona e titolo a sinistra; a destra, sulla stessa riga, la data di oggi e la campanella. */
 export function PageHeader({ icon, title, right }: PageHeaderProps) {
   return (
-    <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <header className="mb-5 flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
         <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-surface-2 text-accent">
           <NavIcon name={icon} />
         </span>
         <h1 className="truncate text-2xl font-bold leading-tight">{title}</h1>
+      </div>
+      <div className="flex shrink-0 items-center gap-3">
+        {right ?? (
+          <p className="hidden rounded-xl border border-line bg-surface px-3 py-2 text-sm text-muted md:block">
+            {todayLongIt()}
+          </p>
+        )}
         <NotificationBell />
       </div>
-      {right ?? (
-        <p className="hidden rounded-xl border border-line bg-surface px-3 py-2 text-sm text-muted md:block">
-          {todayLongIt()}
-        </p>
-      )}
     </header>
   );
 }

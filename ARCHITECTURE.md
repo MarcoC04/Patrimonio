@@ -247,7 +247,7 @@ Struttura (ispirata a un riferimento grafico scelto dal proprietario): in alto l
 
 ### 7.8bis Notifiche e Impostazioni
 
-- **Campanella** (`src/app/NotificationBell.tsx`, accanto al titolo di ogni pagina, che non ha sottotitolo): numero rosso con i movimenti senza categoria (giroconti esclusi; oltre 99 si scrive "99+"). Dal pannello "Vedi i movimenti" apre Movimenti già filtrati sui senza categoria, per ogni periodo e conto. Sostituisce l'avviso nella Dashboard.
+- **Campanella** (`src/app/NotificationBell.tsx`, sulla riga del titolo di ogni pagina, tutta a destra; le pagine non hanno sottotitolo): numero rosso con i movimenti senza categoria (giroconti esclusi; oltre 99 si scrive "99+"). Dal pannello "Vedi i movimenti" apre Movimenti già filtrati sui senza categoria, per ogni periodo e conto. Sostituisce l'avviso nella Dashboard.
 - **Impostazioni come elenco** (`src/features/settings/`): voci Collegamento al foglio, Conti, Categorie, Sicurezza (PIN), Esporta i dati, Informazioni. Ogni voce apre la sua schermata (`/impostazioni/<voce>`) con il ritorno all'elenco; in navigazione resta evidenziata "Impostazioni".
 
 ### 7.9 Investimenti (implementazione)
