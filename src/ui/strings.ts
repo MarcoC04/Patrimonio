@@ -218,6 +218,35 @@ export const strings = {
   dashboard: {
     title: 'Dashboard',
     subtitle: 'La tua situazione finanziaria',
+    customize: {
+      open: 'Personalizza la dashboard',
+      hint: 'Scegli quali riquadri vedere e in che ordine.',
+      title: 'Personalizza la dashboard',
+      intro:
+        'Spunta i riquadri da mostrare e usa le frecce per cambiarne l’ordine. La scelta vale su tutti i tuoi dispositivi.',
+      show: 'Mostra',
+      hiddenTag: 'nascosto',
+      moveUp: (name: string) => `Sposta su: ${name}`,
+      moveDown: (name: string) => `Sposta giù: ${name}`,
+      reset: 'Ripristina ordine iniziale',
+      saved: 'Dashboard aggiornata.',
+      allHidden:
+        'Hai nascosto tutti i riquadri. Usa “Personalizza la dashboard” per mostrarli di nuovo.',
+    },
+    widgets: {
+      wealth: 'Patrimonio netto',
+      wealthDonut: 'Torta del patrimonio',
+      trend: 'Andamento del patrimonio',
+      recent: 'Andamento recente',
+      kpis: 'Indicatori del periodo',
+      expenses: 'Spese per categoria',
+      month: 'Spese del mese',
+      flow: 'Entrate e spese',
+      income: 'Entrate per categoria',
+      accounts: 'Saldi dei conti',
+      merchants: 'Dove spendi di più',
+      investments: 'Investimenti',
+    },
     year: {
       groupLabel: 'Anno',
       current: 'anno in corso',

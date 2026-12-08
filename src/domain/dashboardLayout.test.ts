@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_LAYOUT,
+  WIDGET_IDS,
+  isDefaultLayout,
+  moveWidget,
+  parseLayout,
+  serializeLayout,
+  setWidgetHidden,
+  visibleWidgets,
+} from './dashboardLayout';
+
+describe('parseLayout', () => {
+  it('senza valore salvato, o con testo rovinato, torna l ordine iniziale', () => {
+    expect(parseLayout(undefined)).toEqual(DEFAULT_LAYOUT);
+    expect(parseLayout('')).toEqual(DEFAULT_LAYOUT);
+    expect(parseLayout('non è json')).toEqual(DEFAULT_LAYOUT);
+    expect(parseLayout('42')).toEqual(DEFAULT_LAYOUT);
+    expect(parseLayout('null')).toEqual(DEFAULT_LAYOUT);
+  });
+
+  it('rilegge ciò che serializeLayout ha scritto', () => {
+    const layout = setWidgetHidden(moveWidget(DEFAULT_LAYOUT, 'kpis', -1), 'merchants', true);
+    expect(parseLayout(serializeLayout(layout))).toEqual(layout);
+  });
+
+  it('ignora riquadri sconosciuti e doppioni; i nuovi mancanti vanno in coda e restano visibili', () => {
+    const raw = JSON.stringify({
+      order: ['trend', 'sconosciuto', 'wealth', 'trend'],
+      hidden: ['wealth', 'wealth', 'altro'],
+    });
+    const layout = parseLayout(raw);
+    // trend e wealth nell'ordine scritto, poi gli altri nell'ordine iniziale.
+    expect(layout.order.slice(0, 2)).toEqual(['trend', 'wealth']);
+    expect(layout.order).toHaveLength(WIDGET_IDS.length);
+    expect(new Set(layout.order).size).toBe(WIDGET_IDS.length);
+    expect(layout.hidden).toEqual(['wealth']);
+  });
+});
+
+describe('moveWidget e setWidgetHidden', () => {
+  it('sposta di una posizione e non esce dai bordi', () => {
+    const down = moveWidget(DEFAULT_LAYOUT, 'wealth', 1);
+    expect(down.order.slice(0, 3)).toEqual(['wealthDonut', 'wealth', 'trend']);
+    expect(moveWidget(DEFAULT_LAYOUT, 'wealth', -1)).toBe(DEFAULT_LAYOUT);
+    const last = DEFAULT_LAYOUT.order[DEFAULT_LAYOUT.order.length - 1];
+    if (!last) throw new Error('elenco vuoto');
+    expect(moveWidget(DEFAULT_LAYOUT, last, 1)).toBe(DEFAULT_LAYOUT);
+  });
+
+  it('non modifica l oggetto di partenza', () => {
+    const before = JSON.stringify(DEFAULT_LAYOUT);
+    moveWidget(DEFAULT_LAYOUT, 'trend', 1);
+    setWidgetHidden(DEFAULT_LAYOUT, 'trend', true);
+    expect(JSON.stringify(DEFAULT_LAYOUT)).toBe(before);
+  });
+
+  it('nascondere e mostrare di nuovo non lascia doppioni', () => {
+    const hidden = setWidgetHidden(setWidgetHidden(DEFAULT_LAYOUT, 'flow', true), 'flow', true);
+    expect(hidden.hidden).toEqual(['flow']);
+    expect(setWidgetHidden(hidden, 'flow', false).hidden).toEqual([]);
+  });
+});
+
+describe('visibleWidgets e isDefaultLayout', () => {
+  it('mostra i riquadri non nascosti nell ordine scelto', () => {
+    const layout = setWidgetHidden(moveWidget(DEFAULT_LAYOUT, 'wealth', 1), 'recent', true);
+    const shown = visibleWidgets(layout);
+    expect(shown).not.toContain('recent');
+    expect(shown.slice(0, 2)).toEqual(['wealthDonut', 'wealth']);
+  });
+
+  it('riconosce l ordine iniziale', () => {
+    expect(isDefaultLayout(DEFAULT_LAYOUT)).toBe(true);
+    expect(isDefaultLayout(moveWidget(DEFAULT_LAYOUT, 'trend', 1))).toBe(false);
+    expect(isDefaultLayout(setWidgetHidden(DEFAULT_LAYOUT, 'trend', true))).toBe(false);
+  });
+});
