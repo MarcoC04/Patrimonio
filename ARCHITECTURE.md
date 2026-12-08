@@ -260,6 +260,10 @@ Struttura (ispirata a un riferimento grafico scelto dal proprietario): in alto l
 - **Stati vuoti con azione**: i riquadri senza dati propongono il passo successivo ("Importa un estratto conto", "Aggiungi un movimento", "Aggiungi asset").
 - **Nuovi riquadri della Dashboard**: "Risparmio mese per mese" (barre verdi/rosse, tasso nella tabella) e "Cosa è cambiato nelle spese" (prime categorie a confronto con il periodo precedente; senza periodo precedente, come con "Max", non c'è confronto). Il grafico degli investimenti mostra anche il costo delle quote possedute accanto al valore. Il colore delle barre di spesa è più chiaro del rosso del testo.
 
+- **Liquid Glass e Aspetto** (`src/ui/appearance.ts`, `AppearanceCard`, `index.css`): riquadri, barre, finestre e menu sono vetro semitrasparente (colore del tema + sfocatura + riflesso sul bordo) sopra uno sfondo con aloni di colore. In Impostazioni > Aspetto: vetro acceso/spento, intensità (leggero/medio/forte), riflessi sui bordi, aloni dello sfondo. Sono preferenze di aspetto non sensibili: stanno in `localStorage` del dispositivo (ammesso dalle regole sul browser storage) e si applicano subito con variabili CSS e attributi su `<html>`. Con "Riduci trasparenza" del sistema i riquadri tornano pieni. Le superfici usano le classi `.card`, `.glass-bar`, `.glass-panel`, `.glass-sticky`, mai colori fissi: i colori restano quelli del tema.
+- **Importa con loghi**: un pulsante con il logo per ogni conto; toccandolo si apre un menu che scende dall'alto (`Modal fromTop`) per scegliere il file. Lo storico delle importazioni è chiuso di default e ha la ricerca (file, conto, data).
+- **Loghi** (`src/ui/brands.ts`): logo del conto (Revolut, Fineco, Trade Republic) nei saldi dei conti, nei filtri (al posto del nome), nello storico importazioni e nei pulsanti di importazione; i giroconti mostrano il logo della banca nominata; ETF e fondi (MSCI…) hanno un'icona a barre in crescita; Alibaba, Alipay, ecc.
+
 ### 7.9 Investimenti (implementazione)
 
 Gestione manuale degli asset posseduti, con acquisti, vendite e prezzi inseriti a mano (nessuna fonte di prezzi online per ora: `price_source = manual`).
