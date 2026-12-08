@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { Asset, InvestmentTransaction, PricePoint } from '../data/schema';
 import {
+  allocationByClass,
   canDeleteAsset,
   canDeleteOperation,
   createAsset,
   createHolding,
   createPrice,
+  costBasis,
   createTrade,
   holdingsNeverNegative,
   inRange,
+  investmentValueSeries,
   investmentsValue,
   periodActivity,
   periodPerformance,
   portfolioPeriod,
+  positionPnl,
+  priceSeries,
   portfolioSummary,
   positionSummary,
   positionValue,
@@ -843,5 +848,148 @@ describe('rendimento nel periodo', () => {
       roiTenthsPercent: 184,
       excluded: 1,
     });
+  });
+});
+
+describe('costo medio e plusvalenze', () => {
+  const eur = asset('C');
+  // 10 quote a 10,00 (100,00) il 10/01; 10 quote a 14,00 (140,00) il 10/02: 20 quote, costo 240,00.
+  const buys = [
+    op('C', 'buy', '2026-01-10', '10', '10', 10000),
+    op('C', 'buy', '2026-02-10', '10', '14', 14000),
+  ];
+  const prices = [point('C', '2026-03-31', '15')];
+
+  it('dopo gli acquisti: quantità, costo e costo medio', () => {
+    // Costo medio = 24000 / 20 quote = 12,00.
+    const basis = costBasis('C', buys, '2026-02-28');
+    expect(basis).toEqual({ quantity: '20', costMinor: 24000, realizedMinor: 0 });
+    expect(positionPnl(eur, { operations: buys, prices }, '2026-02-28', {}).avgCost).toBe('12');
+  });
+
+  it('una vendita toglie la sua parte di costo e realizza la differenza', () => {
+    // Vendo 5 quote a 15,00 (incasso 75,00 = 7500) il 01/03.
+    // Costo uscito = 24000 x 5 / 20 = 6000. Resta 18000 su 15 quote. Realizzato = 7500 - 6000 = 1500.
+    const ops = [...buys, op('C', 'sell', '2026-03-01', '5', '15', 7500)];
+    expect(costBasis('C', ops, '2026-03-31')).toEqual({
+      quantity: '15',
+      costMinor: 18000,
+      realizedMinor: 1500,
+    });
+    // Valore il 31/03: 15 quote x 15,00 = 22500. Non realizzato = 22500 - 18000 = 4500.
+    const pnl = positionPnl(eur, { operations: ops, prices }, '2026-03-31', {});
+    expect(pnl).toMatchObject({
+      costMinor: 18000,
+      avgCost: '12',
+      unrealizedMinor: 4500,
+      realizedMinor: 1500,
+    });
+  });
+
+  it('realizzato + non realizzato = guadagno complessivo (valore + incassi - pagato)', () => {
+    // 4500 + 1500 = 6000 = 22500 + 7500 - 24000.
+    const ops = [...buys, op('C', 'sell', '2026-03-01', '5', '15', 7500)];
+    const portfolio = { operations: ops, prices };
+    const pnl = positionPnl(eur, portfolio, '2026-03-31', {});
+    const simple = positionSummary(eur, portfolio, '2026-03-31', {});
+    expect((pnl.unrealizedMinor ?? 0) + pnl.realizedMinor).toBe(6000);
+    expect((pnl.unrealizedMinor ?? 0) + pnl.realizedMinor).toBe(simple.gainMinor);
+  });
+
+  it('vendendo tutto esce tutto il costo e non resta un costo medio', () => {
+    // Dopo la vendita di 5 (realizzato 1500) vendo le 15 rimaste a 16,00 = 24000: costo 18000 -> realizzato +6000.
+    const ops = [
+      ...buys,
+      op('C', 'sell', '2026-03-01', '5', '15', 7500),
+      op('C', 'sell', '2026-04-01', '15', '16', 24000),
+    ];
+    expect(costBasis('C', ops, '2026-04-30')).toEqual({
+      quantity: '0',
+      costMinor: 0,
+      realizedMinor: 7500,
+    });
+    expect(positionPnl(eur, { operations: ops, prices }, '2026-04-30', {}).avgCost).toBeNull();
+  });
+
+  it('con quote non divisibili il costo si arrotonda al centesimo e il resto non si perde', () => {
+    // 3 quote costate 10,00 (1000). Vendo 1 quota a 4,00 (400): costo uscito = 1000/3 = 333,33 -> 333.
+    // Realizzato = 400 - 333 = 67. Restano 2 quote con costo 667 (costo medio 3,335).
+    const ops = [
+      op('C', 'buy', '2026-01-10', '3', '3.33', 1000),
+      op('C', 'sell', '2026-01-20', '1', '4', 400),
+    ];
+    expect(costBasis('C', ops, '2026-01-31')).toEqual({
+      quantity: '2',
+      costMinor: 667,
+      realizedMinor: 67,
+    });
+    expect(positionPnl(eur, { operations: ops, prices: [] }, '2026-01-31', {}).avgCost).toBe(
+      '3.335',
+    );
+  });
+
+  it('ignora le operazioni successive alla data e quelle di altri asset', () => {
+    const ops = [...buys, op('Z', 'buy', '2026-01-15', '1', '1', 100)];
+    expect(costBasis('C', ops, '2026-01-31')).toEqual({
+      quantity: '10',
+      costMinor: 10000,
+      realizedMinor: 0,
+    });
+  });
+});
+
+describe('ripartizione, andamento e prezzi', () => {
+  const a = asset('A');
+  const b = { ...asset('B'), asset_class: 'equity' as const };
+  const portfolio = {
+    assets: [a, b],
+    operations: [
+      op('A', 'buy', '2026-01-10', '10', '10', 10000),
+      op('B', 'buy', '2026-01-10', '5', '10', 5000),
+    ],
+    prices: [
+      point('A', '2026-02-28', '12'),
+      point('A', '2026-03-31', '15'),
+      point('B', '2026-03-31', '20'),
+    ],
+  };
+
+  it('allocationByClass somma per tipo di asset, dal più grande, e salta chi non ha valore', () => {
+    // A (ETF): 10 x 15 = 150,00 -> 15000. B (azioni): 5 x 20 = 100,00 -> 10000.
+    const summaries = portfolio.assets.map((x) => positionSummary(x, portfolio, '2026-03-31', {}));
+    expect(allocationByClass(summaries)).toEqual([
+      { assetClass: 'etf', valueMinor: 15000 },
+      { assetClass: 'equity', valueMinor: 10000 },
+    ]);
+    // Un asset senza prezzo né cambio non entra nella ripartizione.
+    const usd = { ...asset('U', 'USD'), asset_class: 'crypto' as const };
+    const withUsd = {
+      ...portfolio,
+      assets: [...portfolio.assets, usd],
+      operations: [...portfolio.operations, op('U', 'buy', '2026-01-10', '1', '1', 100)],
+    };
+    const all = withUsd.assets.map((x) => positionSummary(x, withUsd, '2026-03-31', {}));
+    expect(allocationByClass(all).map((x) => x.assetClass)).toEqual(['etf', 'equity']);
+  });
+
+  it('investmentValueSeries calcola il valore totale a ogni data', () => {
+    // 28/02: A 10 x 12,00 = 12000; B 5 x 10,00 (prezzo dell acquisto) = 5000 -> 17000.
+    // 31/03: A 15000 + B 10000 = 25000.
+    expect(investmentValueSeries(portfolio, ['2026-02-28', '2026-03-31'], {})).toEqual([
+      { date: '2026-02-28', valueMinor: 17000 },
+      { date: '2026-03-31', valueMinor: 25000 },
+    ]);
+  });
+
+  it('priceSeries: un prezzo per giorno, dal periodo scelto', () => {
+    // Giorni con un prezzo noto: 10/01 (prezzo dell acquisto 10), 28/02 (12), 31/03 (15).
+    expect(priceSeries(a, portfolio, { from: null, to: '2026-03-31' })).toEqual([
+      { date: '2026-01-10', price: '10' },
+      { date: '2026-02-28', price: '12' },
+      { date: '2026-03-31', price: '15' },
+    ]);
+    expect(
+      priceSeries(a, portfolio, { from: '2026-02-01', to: '2026-03-31' }).map((x) => x.price),
+    ).toEqual(['12', '15']);
   });
 });

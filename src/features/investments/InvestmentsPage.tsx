@@ -7,16 +7,23 @@ import { formatDecimal } from '../../domain/decimal';
 import {
   canDeleteAsset,
   canDeleteOperation,
+  allocationByClass,
   inRange,
+  investmentValueSeries,
+  positionPnl,
+  priceSeries,
   periodPerformance,
   portfolioPeriod,
   portfolioSummary,
   positionSummary,
   type OperationsRange,
   type PeriodPerformance,
+  type PositionPnl,
   type PositionSummary,
 } from '../../domain/investments';
 import { formatMoney } from '../../domain/money';
+import { sampleDates } from '../../domain/overview';
+import { daysBetween } from '../../domain/period';
 import { AddButton } from '../../ui/AddButton';
 import { Card, EmptyState } from '../../ui/Card';
 import { useConfirm } from '../../ui/Confirm';
@@ -27,12 +34,20 @@ import { userMessage } from '../../ui/errors';
 import { formatTenthsPercent, signedMoney } from '../../ui/format';
 import { alertClass, dangerButtonClass, secondaryButtonClass } from '../../ui/styles';
 import { strings } from '../../ui/strings';
+import { chartColors } from '../../ui/theme';
+import { Sparkline } from '../../ui/widgets';
 import { DataGate } from '../DataGate';
 import { KpiTile } from '../dashboard/KpiTile';
 import { RatesNotice } from '../dashboard/RatesNotice';
 import { useLatestRates } from '../dashboard/useLatestRates';
 import { FilterMenu } from '../filters/FilterMenu';
 import { useFilters } from '../filters/FiltersProvider';
+import {
+  AllocationCard,
+  InvestmentTrendCard,
+  PerformanceCard,
+  RecentOperationsCard,
+} from './InvestmentCards';
 import { HoldingForm } from './HoldingForm';
 import { PriceForm } from './PriceForm';
 import { TradeForm } from './TradeForm';
@@ -48,12 +63,23 @@ const t = strings.investments;
 function AssetCard({
   summary,
   performance,
+  pnl,
+  weightTenths,
+  sparkline,
+  today,
   data,
   range,
   onPanel,
   onNotice,
 }: {
   summary: PositionSummary;
+  /** Costo medio e guadagno realizzato / non realizzato (alla fine del periodo). */
+  pnl: PositionPnl;
+  /** Quota del valore totale degli investimenti, in decimi di punto percentuale. */
+  weightTenths: number | null;
+  /** Prezzi noti nel periodo, per il mini-grafico. */
+  sparkline: number[];
+  today: string;
   /** Rendimento della posizione nel periodo scelto nei filtri. */
   performance: PeriodPerformance;
   data: Dataset;
@@ -171,6 +197,13 @@ function AssetCard({
     <Card title={asset.name} className="mb-4">
       <p className="-mt-2 mb-3 text-xs text-muted">{detail}</p>
 
+      {sparkline.length >= 2 && (
+        <div className="mb-3">
+          <Sparkline values={sparkline} color={chartColors.investments} className="h-12 w-full" />
+          <p className="text-xs text-muted">{t.position.priceTrend}</p>
+        </div>
+      )}
+
       {summary.status === 'no_price' && (
         <p role="alert" className={`${alertClass} mb-3`}>
           {t.position.noPrice}
@@ -196,6 +229,11 @@ function AssetCard({
                 <span className="block text-xs font-normal text-muted">
                   {t.position.priceDate(formatDateIt(summary.price.date))}
                 </span>
+                {daysBetween(summary.price.date, today) > 30 && (
+                  <span className="block text-xs font-medium text-warn">
+                    ⚠ {t.position.priceOld(daysBetween(summary.price.date, today))}
+                  </span>
+                )}
               </>
             ) : (
               '—'
@@ -212,6 +250,18 @@ function AssetCard({
           <dt className="text-muted">{t.position.paid}</dt>
           <dd className="font-semibold text-fg">{formatMoney(summary.investedMinor)}</dd>
         </div>
+        <div>
+          <dt className="text-muted">{t.position.avgCost}</dt>
+          <dd className="font-semibold text-fg">
+            {pnl.avgCost === null ? '—' : `${formatDecimal(pnl.avgCost)} €`}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-muted">{t.position.weight}</dt>
+          <dd className="font-semibold text-fg">
+            {weightTenths === null ? '—' : `${Math.floor(weightTenths / 10)},${weightTenths % 10}%`}
+          </dd>
+        </div>
         <div className="col-span-2">
           <dt className="text-muted">{t.position.periodGain}</dt>
           <dd className={`font-semibold ${periodTone}`}>
@@ -226,6 +276,26 @@ function AssetCard({
             )}
           </dd>
         </div>
+        {pnl.unrealizedMinor !== null && (
+          <div>
+            <dt className="text-muted">{t.position.unrealized}</dt>
+            <dd
+              className={`font-semibold ${pnl.unrealizedMinor >= 0 ? 'text-income' : 'text-expense'}`}
+            >
+              {signedMoney(pnl.unrealizedMinor)}
+            </dd>
+          </div>
+        )}
+        {allOperations.some((o) => o.type === 'sell') && (
+          <div>
+            <dt className="text-muted">{t.position.realized}</dt>
+            <dd
+              className={`font-semibold ${pnl.realizedMinor >= 0 ? 'text-income' : 'text-expense'}`}
+            >
+              {signedMoney(pnl.realizedMinor)}
+            </dd>
+          </div>
+        )}
         <div className="col-span-2">
           <dt className="text-muted">{t.position.gain}</dt>
           <dd className={`font-semibold ${gainTone}`}>
@@ -343,6 +413,35 @@ function InvestmentsView({
   );
   const totals = useMemo(() => portfolioSummary(summaries), [summaries]);
   const inPeriod = useMemo(() => portfolioPeriod([...performances.values()]), [performances]);
+  const pnls = useMemo(
+    () => new Map(data.assets.map((a) => [a.id, positionPnl(a, portfolio, asOf, rates.rates)])),
+    [data.assets, portfolio, asOf, rates.rates],
+  );
+  const values = useMemo(() => {
+    // Il grafico parte dall'inizio del periodo, o dalla prima data con un dato se il periodo è "Max".
+    const dates = [
+      ...data.investmentTransactions.map((o) => o.date),
+      ...data.priceHistory.map((p) => p.date),
+    ].sort();
+    const from = period.from ?? dates[0];
+    if (from === undefined || from > asOf) return [];
+    return investmentValueSeries(
+      { assets: data.assets, operations: data.investmentTransactions, prices: data.priceHistory },
+      sampleDates(from, asOf),
+      rates.rates,
+    );
+  }, [data.assets, data.investmentTransactions, data.priceHistory, period.from, asOf, rates.rates]);
+  const byClass = useMemo(() => allocationByClass(summaries), [summaries]);
+  const byAsset = useMemo(
+    () =>
+      summaries
+        .filter((x) => (x.valueMinor ?? 0) > 0)
+        .map((x) => ({ key: x.asset.id, name: x.asset.name, amountMinor: x.valueMinor ?? 0 })),
+    [summaries],
+  );
+  const rangeText = period.from
+    ? `${formatDateIt(period.from)} – ${formatDateIt(asOf)}`
+    : t.trend.sinceStart(formatDateIt(asOf));
   const missing = [
     ...new Set(summaries.filter((s) => s.status === 'no_rate').map((s) => s.asset.currency)),
   ];
@@ -436,6 +535,23 @@ function InvestmentsView({
         </p>
       )}
 
+      {summaries.length > 0 && (
+        <>
+          <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="min-w-0 lg:col-span-2 [&>section]:h-full">
+              <InvestmentTrendCard points={values} rangeText={rangeText} />
+            </div>
+            <AllocationCard byClass={byClass} byAsset={byAsset} />
+          </div>
+          <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="min-w-0 lg:col-span-2 [&>section]:h-full">
+              <PerformanceCard rows={[...performances.values()]} />
+            </div>
+            <RecentOperationsCard operations={data.investmentTransactions} assets={data.assets} />
+          </div>
+        </>
+      )}
+
       <div className="mt-4">
         {summaries.length === 0 ? (
           <Card title={t.title}>
@@ -450,6 +566,25 @@ function InvestmentsView({
                 key={summary.asset.id}
                 summary={summary}
                 performance={performance}
+                pnl={
+                  pnls.get(summary.asset.id) ?? {
+                    quantity: '0',
+                    costMinor: 0,
+                    avgCost: null,
+                    unrealizedMinor: null,
+                    realizedMinor: 0,
+                  }
+                }
+                weightTenths={
+                  totals.valueMinor > 0 && summary.valueMinor !== null
+                    ? Math.round((summary.valueMinor * 1000) / totals.valueMinor)
+                    : null
+                }
+                // Solo per il mini-grafico (decorativo): i prezzi veri restano stringhe decimali.
+                sparkline={priceSeries(summary.asset, portfolio, period).map((x) =>
+                  Number(x.price),
+                )}
+                today={today}
                 data={data}
                 range={range}
                 onPanel={(next) => {

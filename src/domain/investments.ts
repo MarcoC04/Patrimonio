@@ -6,8 +6,10 @@ import {
   isPositiveDecimal,
   multiplyToMinor,
   parseDecimal,
+  scaleMinor,
   subtractDecimals,
   sumDecimals,
+  unitAmount,
 } from './decimal';
 import { addDaysIso, isIsoDate } from './dates';
 import { toBaseMinor } from './fx';
@@ -696,4 +698,146 @@ export function portfolioPeriod(performances: readonly PeriodPerformance[]): Por
     roiTenthsPercent: base > 0 ? Math.round((gainMinor * 1000) / base) : null,
     excluded: performances.length - valued.length,
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Costo medio, plusvalenze, ripartizione e andamento
+// ---------------------------------------------------------------------------------------------
+
+export interface CostBasis {
+  /** Quote possedute alla data. */
+  quantity: string;
+  /** Costo (in EUR, commissioni comprese) delle quote ancora possedute. */
+  costMinor: number;
+  /** Guadagno già incassato con le vendite fino alla data (incasso - costo delle quote vendute). */
+  realizedMinor: number;
+}
+
+/**
+ * Costo delle quote possedute con il **metodo del costo medio**: ogni acquisto aggiunge quantità e
+ * costo; una vendita toglie la sua parte di costo in proporzione alle quote vendute rispetto a
+ * quelle possedute (costo medio × quote vendute). Il guadagno realizzato è l'incasso (netto
+ * commissioni) meno quel costo. Tutto in EUR, con gli importi salvati al cambio del giorno.
+ */
+export function costBasis(
+  assetId: string,
+  operations: readonly (Trade & Pick<InvestmentTransaction, 'amount_base_minor'>)[],
+  isoDate: string,
+): CostBasis {
+  let quantity = '0';
+  let costMinor = 0;
+  let realizedMinor = 0;
+  const own = chronological(operations.filter((o) => o.asset_id === assetId && o.date <= isoDate));
+  for (const op of own) {
+    if (op.type === 'buy') {
+      quantity = sumDecimals([quantity, op.quantity]);
+      costMinor += op.amount_base_minor;
+    } else if (op.type === 'sell' && compareDecimals(quantity, '0') > 0) {
+      // Se si vende tutto, esce tutto il costo (niente centesimi rimasti per gli arrotondamenti).
+      const costOut =
+        compareDecimals(op.quantity, quantity) >= 0
+          ? costMinor
+          : Math.min(costMinor, scaleMinor(costMinor, op.quantity, quantity));
+      costMinor -= costOut;
+      quantity = subtractDecimals(quantity, op.quantity);
+      if (compareDecimals(quantity, '0') < 0) quantity = '0';
+      realizedMinor += op.amount_base_minor - costOut;
+    }
+  }
+  return { quantity, costMinor, realizedMinor };
+}
+
+export interface PositionPnl {
+  quantity: string;
+  /** Costo delle quote possedute (EUR). */
+  costMinor: number;
+  /** Costo medio per quota in EUR (4 decimali), o null se non si possiede nulla. */
+  avgCost: string | null;
+  /** Valore di mercato meno costo; null se il valore non è noto. */
+  unrealizedMinor: number | null;
+  /** Guadagno già incassato con le vendite. */
+  realizedMinor: number;
+}
+
+/**
+ * Guadagno non realizzato (sulle quote in portafoglio) e realizzato (sulle vendite). La loro somma
+ * è il guadagno complessivo di `positionSummary`: valore + incassi - pagato.
+ */
+export function positionPnl(
+  asset: Asset,
+  portfolio: Pick<Portfolio, 'operations' | 'prices'>,
+  isoDate: string,
+  rates: Rates,
+): PositionPnl {
+  const basis = costBasis(asset.id, portfolio.operations, isoDate);
+  const value = positionValue(asset, portfolio, isoDate, rates);
+  const held = compareDecimals(basis.quantity, '0') > 0;
+  return {
+    quantity: basis.quantity,
+    costMinor: basis.costMinor,
+    avgCost: held ? unitAmount(basis.costMinor, basis.quantity, 2) : null,
+    unrealizedMinor: value.valueMinor === null ? null : value.valueMinor - basis.costMinor,
+    realizedMinor: basis.realizedMinor,
+  };
+}
+
+export interface ClassAllocation {
+  assetClass: Asset['asset_class'];
+  valueMinor: number;
+}
+
+/** Valore degli investimenti per tipo di asset (solo posizioni valutabili e con valore positivo). */
+export function allocationByClass(summaries: readonly PositionSummary[]): ClassAllocation[] {
+  const totals = new Map<Asset['asset_class'], number>();
+  for (const summary of summaries) {
+    if (summary.valueMinor === null || summary.valueMinor <= 0) continue;
+    const cls = summary.asset.asset_class;
+    totals.set(cls, (totals.get(cls) ?? 0) + summary.valueMinor);
+  }
+  return [...totals]
+    .map(([assetClass, valueMinor]) => ({ assetClass, valueMinor }))
+    .sort((a, b) => b.valueMinor - a.valueMinor);
+}
+
+export interface ValuePoint {
+  date: string;
+  valueMinor: number;
+}
+
+/** Valore degli investimenti alle date indicate (stessi cambi per tutti i punti). */
+export function investmentValueSeries(
+  portfolio: Portfolio,
+  dates: readonly string[],
+  rates: Rates,
+): ValuePoint[] {
+  return dates.map((date) => ({
+    date,
+    valueMinor: investmentsValue(portfolio, date, rates).totalMinor,
+  }));
+}
+
+export interface PricePointOnDay {
+  date: string;
+  price: string;
+}
+
+/**
+ * Prezzi noti di un asset nel periodo, uno per giorno (prezzi inseriti e prezzi delle operazioni,
+ * con la stessa precedenza di `priceAt`). Per i mini-grafici dei prezzi.
+ */
+export function priceSeries(
+  asset: Asset,
+  portfolio: Pick<Portfolio, 'operations' | 'prices'>,
+  range: OperationsRange,
+): PricePointOnDay[] {
+  const dates = new Set<string>();
+  for (const p of portfolio.prices) if (p.asset_id === asset.id) dates.add(p.date);
+  for (const o of portfolio.operations) if (o.asset_id === asset.id) dates.add(o.date);
+  return [...dates]
+    .filter((date) => inRange(date, range))
+    .sort()
+    .flatMap((date) => {
+      const known = priceAt(asset.id, portfolio.prices, portfolio.operations, date);
+      return known ? [{ date, price: known.price }] : [];
+    });
 }

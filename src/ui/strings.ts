@@ -420,6 +420,31 @@ export const strings = {
     empty:
       'Nessun investimento. Aggiungi un asset che possiedi: quantità, prezzo pagato e prezzo attuale.',
     addAsset: 'Aggiungi asset',
+    trend: {
+      title: 'Andamento del valore',
+      empty: 'Servono almeno due date con un valore: aggiungi un asset e il suo prezzo.',
+      chartLabel: (range: string) => `Valore degli investimenti nel tempo, ${range}`,
+      date: 'Data',
+      value: 'Valore',
+      sinceStart: (date: string) => `Dall’inizio al ${date}`,
+    },
+    allocation: {
+      title: 'Ripartizione',
+      empty: 'Nessun asset con un valore: aggiungi un asset e il suo prezzo.',
+      center: 'Totale',
+      byClass: 'Per tipo',
+      byAsset: 'Per asset',
+      chartLabel: (total: string) => `Ripartizione degli investimenti, totale ${total}`,
+    },
+    ranking: {
+      title: 'Chi ha reso di più',
+      hint: 'Guadagno di ogni asset nel periodo scelto.',
+      empty: 'Nessun asset valutabile nel periodo scelto.',
+    },
+    recent: {
+      title: 'Ultime operazioni',
+      empty: 'Nessuna operazione registrata.',
+    },
     summary: {
       periodValue: 'Valore a fine periodo',
       periodNet: 'Versato nel periodo',
@@ -486,6 +511,13 @@ export const strings = {
       value: 'Valore',
       paid: 'Pagato',
       gain: 'Guadagno dall’inizio',
+      avgCost: 'Costo medio',
+      weight: 'Peso nel portafoglio',
+      unrealized: 'Non realizzato',
+      realized: 'Realizzato',
+      priceTrend: 'Prezzo nel periodo',
+      priceOld: (days: number) =>
+        `Prezzo di ${days} giorni fa: aggiornalo per avere valori corretti.`,
       periodGain: 'Guadagno nel periodo',
       periodMissing: 'Non calcolabile: manca un prezzo o un cambio',
       priceDate: (date: string) => `al ${date}`,

@@ -113,6 +113,26 @@ export function multiplyToMinor(quantity: string, unitPrice: string, exponent: n
   return toSafeInteger(new D(quantity).times(unitPrice).times(new D(10).pow(exponent)));
 }
 
+/**
+ * `minor` × numeratore / denominatore, con quantità decimali esatte, arrotondato al centesimo
+ * (mezzo verso l'esterno). Serve a ripartire un costo tra le quote vendute e quelle rimaste.
+ */
+export function scaleMinor(minor: number, numerator: string, denominator: string): number {
+  return toSafeInteger(new D(minor).times(numerator).dividedBy(denominator));
+}
+
+/**
+ * Importo in centesimi diviso una quantità → importo per unità in unità maggiori, con `digits`
+ * decimali ("1000 cent / 3 quote" → "3.3333"). Per il costo medio di acquisto.
+ */
+export function unitAmount(minor: number, quantity: string, exponent: number, digits = 4): string {
+  return new D(minor)
+    .dividedBy(new D(10).pow(exponent))
+    .dividedBy(quantity)
+    .toDecimalPlaces(digits, Decimal.ROUND_HALF_UP)
+    .toFixed();
+}
+
 function toSafeInteger(value: Decimal): number {
   const result = value.toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber();
   if (!Number.isSafeInteger(result))
