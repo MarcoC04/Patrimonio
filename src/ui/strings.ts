@@ -396,6 +396,12 @@ export const strings = {
     check: 'Cerca aggiornamenti',
     checking: 'Controllo in corso…',
     checked: 'Controllo eseguito: se c’è una versione nuova l’app si ricarica da sola.',
+    measure: 'Misura la velocità di ogni scheda',
+    measuring: 'Misuro…',
+    tabColumn: 'Scheda',
+    rowsColumn: 'Righe',
+    totalColumn: 'Totale (s)',
+    scriptColumn: 'Nello script (s)',
     scriptTime: (ms: number) =>
       `Dentro lo script la lettura è durata ${(ms / 1000).toFixed(1).replace('.', ',')} s: il resto del tempo è rete e risposta di Google.`,
     loadTimes: (totalMs: number, readMs: number | null, pingMs: number | null) => {

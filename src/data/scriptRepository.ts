@@ -1,3 +1,4 @@
+import { lastRequest } from './requestStats';
 import { strings } from '../ui/strings';
 import type { ColumnDef, EntityOf, TableDef } from './columns';
 import {
@@ -112,6 +113,13 @@ function collect<S extends AnyColumns>(
   if (changes?.update?.length) updates.push(toRequest(table, changes.update));
 }
 
+export interface TabProfile {
+  name: string;
+  ms: number;
+  scriptMs: number | null;
+  rows: number;
+}
+
 export class ScriptRepository implements Repository {
   /** Vero solo dopo una `load` riuscita: finché i dati non sono validati non si scrive. */
   private validated = false;
@@ -142,6 +150,26 @@ export class ScriptRepository implements Repository {
         ],
       });
     }
+  }
+
+  /**
+   * Misura quanto costa leggere ogni scheda da sola (tempo totale, tempo dentro lo script e numero
+   * di righe): solo numeri, nessun contenuto. Serve a trovare la scheda che rallenta il caricamento.
+   */
+  async profileTabs(): Promise<TabProfile[]> {
+    const result: TabProfile[] = [];
+    for (const table of ALL_TABLES) {
+      const started = performance.now();
+      const tabs = await this.api.read([table.name], { skipDeleted: true });
+      const ms = Math.round(performance.now() - started);
+      result.push({
+        name: table.name,
+        ms,
+        scriptMs: lastRequest('read_script')?.ms ?? null,
+        rows: Math.max(0, (tabs[table.name]?.length ?? 1) - 1),
+      });
+    }
+    return result;
   }
 
   async load(): Promise<Dataset> {
