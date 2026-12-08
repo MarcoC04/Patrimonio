@@ -24,6 +24,7 @@ import { DataGate } from '../DataGate';
 import { FilterBar } from '../filters/FilterBar';
 import { useFilters } from '../filters/FiltersProvider';
 import { BulkCategorize } from './BulkCategorize';
+import { TransferPairs } from './TransferPairs';
 import { MovementFilters } from './MovementFilters';
 import { MovementForm } from './MovementForm';
 
@@ -150,6 +151,7 @@ function TransactionsView({ data }: { data: Dataset }) {
         />
       )}
 
+      <TransferPairs data={data} />
       <BulkCategorize data={data} />
 
       {notice && (

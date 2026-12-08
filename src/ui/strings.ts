@@ -526,6 +526,24 @@ export const strings = {
     confirmDelete: (description: string) =>
       description ? `Eliminare il movimento “${description}”?` : 'Eliminare il movimento?',
     confirmDeleteTransfer: 'Eliminare il giroconto? Verranno eliminati entrambi i lati.',
+    pairs: {
+      title: 'Giroconti trovati',
+      found: (count: number) =>
+        count === 1
+          ? 'Ho trovato 1 possibile giroconto tra i tuoi conti.'
+          : `Ho trovato ${count} possibili giroconti tra i tuoi conti.`,
+      hint: 'Un’uscita e un’entrata con lo stesso importo su due tuoi conti, a pochi giorni di distanza. Quelle sicure sono già selezionate: togli la spunta a quelle che non sono giroconti. Non contano più come spese o entrate.',
+      ambiguous: (count: number) =>
+        count === 1
+          ? '1 movimento simile non è stato abbinato perché ci sono più possibilità: sistemalo a mano con “Giroconto tra i miei conti”.'
+          : `${count} movimenti simili non sono stati abbinati perché ci sono più possibilità: sistemali a mano con “Giroconto tra i miei conti”.`,
+      reasonBanks: 'La descrizione nomina la banca dell’altro conto',
+      reasonAmount: 'Stesso importo, stessa data o il giorno dopo',
+      reasonCheck: 'Stesso importo ma date distanti: da controllare',
+      apply: (count: number) => `Collega ${count} ${count === 1 ? 'giroconto' : 'giroconti'}`,
+      done: (count: number) =>
+        count === 1 ? 'Collegato 1 giroconto.' : `Collegati ${count} giroconti.`,
+    },
     bulk: {
       title: 'Categorizza in blocco',
       found: (proposed: number, candidates: number) =>
