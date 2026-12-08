@@ -555,6 +555,11 @@ export function TransactionsPage() {
         title={strings.transactions.title}
         actions={
           <>
+            <AddButton
+              label={strings.transactions.add}
+              disabled={state.status !== 'ready'}
+              onClick={() => setAdding(true)}
+            />
             <button
               type="button"
               aria-label={strings.transactions.search.label}
@@ -570,11 +575,6 @@ export function TransactionsPage() {
             >
               <ActionIcon name="search" />
             </button>
-            <AddButton
-              label={strings.transactions.add}
-              disabled={state.status !== 'ready'}
-              onClick={() => setAdding(true)}
-            />
           </>
         }
       />
