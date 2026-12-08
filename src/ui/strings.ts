@@ -150,6 +150,55 @@ export const strings = {
     open: 'Vedi i movimenti',
   },
 
+  /** Conferme, messaggi di esito e "Annulla" dopo un'eliminazione. */
+  feedback: {
+    cancel: 'Annulla',
+    confirm: 'Conferma',
+    undo: 'Annulla',
+    undoDone: 'Ripristinato.',
+    movement: {
+      deleteTitle: 'Eliminare il movimento?',
+      deleteMessage: (description: string, amount: string, date: string) =>
+        `${description || 'Senza descrizione'} · ${amount} · ${date}. Il saldo del conto si aggiorna. Subito dopo potrai annullare.`,
+      transferTitle: 'Eliminare il giroconto?',
+      transferTwoSides:
+        'Verranno eliminati entrambi i lati, uno per ogni conto. Subito dopo potrai annullare.',
+      transferOneSide: 'Il saldo del conto si aggiorna. Subito dopo potrai annullare.',
+      deleted: 'Movimento eliminato.',
+      transferDeleted: 'Giroconto eliminato.',
+      saved: 'Movimento salvato.',
+      updated: 'Movimento aggiornato.',
+    },
+    category: {
+      deleteTitle: (name: string) => `Eliminare la categoria “${name}”?`,
+      deleteMessage: 'Nessun movimento la usa. Subito dopo potrai annullare.',
+      deleted: 'Categoria eliminata.',
+      saved: 'Categoria salvata.',
+    },
+    account: {
+      deleteTitle: (name: string) => `Eliminare il conto “${name}”?`,
+      deleteMessage: 'Non ha movimenti. Subito dopo potrai annullare.',
+      deleted: 'Conto eliminato.',
+      saved: 'Conto salvato.',
+    },
+    asset: {
+      deleteTitle: (name: string) => `Eliminare “${name}”?`,
+      deleteMessage: 'Verranno eliminati anche i suoi prezzi. Subito dopo potrai annullare.',
+      deleted: 'Asset eliminato.',
+      added: 'Asset aggiunto.',
+      priceSaved: 'Prezzo aggiornato.',
+    },
+    operation: {
+      deleteTitle: 'Eliminare l’operazione?',
+      deleteMessage:
+        'La quantità e il valore dell’asset si ricalcolano. Subito dopo potrai annullare.',
+      deleted: 'Operazione eliminata.',
+      saved: 'Operazione registrata.',
+    },
+    importUndo: { title: 'Annullare l’importazione?', confirmLabel: 'Annulla importazione' },
+    pinReset: { confirmLabel: 'Rimuovi PIN e chiave' },
+  },
+
   common: {
     save: 'Salva',
     saving: 'Salvataggio…',
@@ -426,10 +475,8 @@ export const strings = {
       buy: 'Acquisto',
       sell: 'Vendita',
       row: (type: string, quantity: string, price: string) => `${type} di ${quantity} a ${price}`,
-      confirmDelete: 'Eliminare questa operazione?',
       cannotDelete:
         'Non si può eliminare: la quantità scenderebbe sotto zero in qualche momento. Elimina prima le vendite successive.',
-      confirmDeleteAsset: (name: string) => `Eliminare l’asset “${name}”?`,
       cannotDeleteAsset: 'L’asset ha delle operazioni: eliminale prima.',
     },
     issues: {
@@ -498,7 +545,6 @@ export const strings = {
     },
     cannotDelete: (count: number) =>
       `Il conto ha ${count} ${count === 1 ? 'movimento' : 'movimenti'}: non si può eliminare, ma puoi archiviarlo.`,
-    confirmDelete: (name: string) => `Eliminare il conto “${name}”?`,
     issues: {
       name: 'Inserisci un nome.',
       name_taken: 'Esiste già un conto con questo nome.',
@@ -528,7 +574,6 @@ export const strings = {
       }
       return `La categoria ha ${reasons.join(' e ')}: non si può eliminare. Riassegnali prima.`;
     },
-    confirmDelete: (name: string) => `Eliminare la categoria “${name}”?`,
     issues: {
       name: 'Inserisci un nome.',
       name_taken: 'Esiste già una categoria con questo nome per questo tipo.',
@@ -572,9 +617,6 @@ export const strings = {
             : `Verranno aggiornati anche ${count} altri movimenti senza categoria o in “Altro”.`,
     },
     transferEditHint: 'I giroconti non si modificano: eliminalo e creane uno nuovo.',
-    confirmDelete: (description: string) =>
-      description ? `Eliminare il movimento “${description}”?` : 'Eliminare il movimento?',
-    confirmDeleteTransfer: 'Eliminare il giroconto? Verranno eliminati entrambi i lati.',
     pairs: {
       title: 'Giroconti trovati',
       found: (count: number) =>

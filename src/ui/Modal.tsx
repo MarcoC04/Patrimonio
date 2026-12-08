@@ -7,6 +7,8 @@ interface ModalProps {
   title: string;
   /** Chiusura dalla croce o con Esc. Un tocco fuori dalla finestra non chiude: si perderebbero i dati scritti. */
   onClose: () => void;
+  /** Finestra piccola al centro anche sul telefono (conferme), senza barra del titolo. */
+  compact?: boolean;
   children: ReactNode;
 }
 
@@ -18,7 +20,7 @@ const FOCUSABLE =
  * Blocca lo scorrimento della pagina sotto, tiene la tastiera dentro la finestra e, alla chiusura,
  * riporta il focus sull'elemento che l'aveva aperta.
  */
-export function Modal({ title, onClose, children }: ModalProps) {
+export function Modal({ title, onClose, compact = false, children }: ModalProps) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   // Sempre l'ultima funzione di chiusura, senza rimontare gli effetti a ogni render.
@@ -61,28 +63,39 @@ export function Modal({ title, onClose, children }: ModalProps) {
   }, []);
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/70 md:items-center md:p-6">
+    <div
+      className={`fixed inset-0 z-50 flex justify-center bg-black/70 ${
+        compact ? 'items-center p-4' : 'items-stretch md:items-center md:p-6'
+      }`}
+    >
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={compact ? undefined : titleId}
+        aria-label={compact ? title : undefined}
         tabIndex={-1}
-        className="relative flex max-h-dvh w-full flex-col overflow-y-auto bg-surface outline-none md:max-w-xl md:rounded-2xl md:border md:border-line md:shadow-2xl md:shadow-black/50"
+        className={`relative flex w-full flex-col overflow-y-auto bg-surface outline-none ${
+          compact
+            ? 'max-h-[85dvh] max-w-sm rounded-2xl border border-line shadow-2xl shadow-black/50'
+            : 'max-h-dvh md:max-w-xl md:rounded-2xl md:border md:border-line md:shadow-2xl md:shadow-black/50'
+        }`}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2">
-          <p id={titleId} className="min-w-0 truncate font-semibold">
-            {title}
-          </p>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={strings.common.close}
-            className="grid size-11 shrink-0 place-items-center rounded-full border border-control bg-surface-2 text-lg leading-none hover:text-accent"
-          >
-            <span aria-hidden="true">✕</span>
-          </button>
-        </div>
+        {!compact && (
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2">
+            <p id={titleId} className="min-w-0 truncate font-semibold">
+              {title}
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={strings.common.close}
+              className="grid size-11 shrink-0 place-items-center rounded-full border border-control bg-surface-2 text-lg leading-none hover:text-accent"
+            >
+              <span aria-hidden="true">✕</span>
+            </button>
+          </div>
+        )}
         {/* I moduli portano già bordo e titolo: dentro la finestra si tolgono per non doppiare. */}
         <div className="p-4 [&>form]:mb-0 [&>form]:rounded-none [&>form]:border-0 [&>form]:p-0 [&>section]:mb-0 [&>section]:rounded-none [&>section]:border-0 [&>section]:p-0">
           {children}

@@ -3,6 +3,7 @@ import { useData } from '../../app/DataProvider';
 import type { Dataset } from '../../data/repository';
 import { formatDateIt } from '../../domain/dates';
 import { buildUndo } from '../../import/undo';
+import { useConfirm } from '../../ui/Confirm';
 import { userMessage } from '../../ui/errors';
 import { alertClass, dangerButtonClass } from '../../ui/styles';
 import { strings } from '../../ui/strings';
@@ -18,6 +19,7 @@ interface Props {
 /** Importazioni già fatte (non annullate), dalla più recente: con "Annulla importazione". */
 export function ImportHistory({ data, onUndone }: Props) {
   const { save } = useData();
+  const confirm = useConfirm();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,13 +38,13 @@ export function ImportHistory({ data, onUndone }: Props) {
       return;
     }
     const { summary } = built;
-    if (
-      !window.confirm(
-        t.confirm(filename, summary.transactions, summary.operations, summary.noRecord),
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      title: strings.feedback.importUndo.title,
+      message: t.confirm(filename, summary.transactions, summary.operations, summary.noRecord),
+      confirmLabel: strings.feedback.importUndo.confirmLabel,
+      danger: true,
+    });
+    if (!ok) return;
     setBusyId(batchId);
     try {
       await save(built.changes);

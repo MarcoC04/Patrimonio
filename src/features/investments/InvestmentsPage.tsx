@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useData } from '../../app/DataProvider';
-import { softDelete, type Dataset } from '../../data/repository';
+import { restore, softDelete, type Dataset } from '../../data/repository';
 import type { Asset } from '../../data/schema';
 import { formatDateIt, todayIso } from '../../domain/dates';
 import { formatDecimal } from '../../domain/decimal';
@@ -19,7 +19,9 @@ import {
 import { formatMoney } from '../../domain/money';
 import { AddButton } from '../../ui/AddButton';
 import { Card, EmptyState } from '../../ui/Card';
+import { useConfirm } from '../../ui/Confirm';
 import { Modal } from '../../ui/Modal';
+import { useToast } from '../../ui/Toast';
 import { PageHeader } from '../../ui/PageHeader';
 import { userMessage } from '../../ui/errors';
 import { formatTenthsPercent, signedMoney } from '../../ui/format';
@@ -60,6 +62,8 @@ function AssetCard({
   onNotice: (message: string | null) => void;
 }) {
   const { save } = useData();
+  const confirm = useConfirm();
+  const { notify } = useToast();
   const { asset } = summary;
   const allOperations = data.investmentTransactions.filter((o) => o.asset_id === asset.id);
   // L'elenco mostra solo le operazioni del periodo scelto nei filtri.
@@ -73,14 +77,35 @@ function AssetCard({
       onNotice(t.operations.cannotDelete);
       return;
     }
-    if (!window.confirm(t.operations.confirmDelete)) return;
     const target = operations.find((o) => o.id === id);
     if (!target) return;
+    const f = strings.feedback.operation;
+    const ok = await confirm({
+      title: f.deleteTitle,
+      message: f.deleteMessage,
+      confirmLabel: strings.common.delete,
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await save({ investmentTransactions: { update: [softDelete(target)] } });
     } catch (error) {
       onNotice(userMessage(error));
+      return;
     }
+    notify(f.deleted, {
+      action: {
+        label: strings.feedback.undo,
+        run: async () => {
+          try {
+            await save({ investmentTransactions: { update: [restore(target)] } });
+            notify(strings.feedback.undoDone);
+          } catch (error) {
+            onNotice(userMessage(error));
+          }
+        },
+      },
+    });
   };
 
   const removeAsset = async () => {
@@ -89,20 +114,41 @@ function AssetCard({
       onNotice(t.operations.cannotDeleteAsset);
       return;
     }
-    if (!window.confirm(t.operations.confirmDeleteAsset(asset.name))) return;
+    const f = strings.feedback.asset;
+    const ok = await confirm({
+      title: f.deleteTitle(asset.name),
+      message: f.deleteMessage,
+      confirmLabel: strings.common.delete,
+      danger: true,
+    });
+    if (!ok) return;
+    // L'asset e i suoi prezzi si eliminano insieme (e si ripristinano insieme).
+    const prices = data.priceHistory.filter((p) => p.asset_id === asset.id);
     try {
-      // L'asset e i suoi prezzi si eliminano insieme.
       await save({
         assets: { update: [softDelete(asset)] },
-        priceHistory: {
-          update: data.priceHistory
-            .filter((p) => p.asset_id === asset.id)
-            .map((p) => softDelete(p)),
-        },
+        priceHistory: { update: prices.map((p) => softDelete(p)) },
       });
     } catch (error) {
       onNotice(userMessage(error));
+      return;
     }
+    notify(f.deleted, {
+      action: {
+        label: strings.feedback.undo,
+        run: async () => {
+          try {
+            await save({
+              assets: { update: [restore(asset)] },
+              priceHistory: { update: prices.map((p) => restore(p)) },
+            });
+            notify(strings.feedback.undoDone);
+          } catch (error) {
+            onNotice(userMessage(error));
+          }
+        },
+      },
+    });
   };
 
   const gainTone =

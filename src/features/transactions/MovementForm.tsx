@@ -21,6 +21,7 @@ import { userMessage } from '../../ui/errors';
 import { Field } from '../../ui/Field';
 import { FormIssues } from '../../ui/FormIssues';
 import { alertClass, buttonClass, inputClass, secondaryButtonClass } from '../../ui/styles';
+import { useToast } from '../../ui/Toast';
 import { strings } from '../../ui/strings';
 import { categoryPath, sortedCategories } from '../categories/labels';
 
@@ -38,6 +39,7 @@ interface Props {
 
 export function MovementForm({ data, editing, onDone }: Props) {
   const { save, rateFor } = useData();
+  const { notify } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 
   const accounts = data.accounts.filter((a) => !a.is_archived || a.id === editing?.account_id);
@@ -187,6 +189,7 @@ export function MovementForm({ data, editing, onDone }: Props) {
         }
       }
       await save(changes);
+      notify(isUpdate ? strings.feedback.movement.updated : strings.feedback.movement.saved);
       onDone();
     } catch (e) {
       setError(userMessage(e));

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useData, useReadyData } from '../../app/DataProvider';
-import { softDelete } from '../../data/repository';
+import { restore, softDelete } from '../../data/repository';
 import { CATEGORY_KINDS, type Category } from '../../data/schema';
 import {
   createCategory,
@@ -10,7 +10,9 @@ import {
 } from '../../domain/categories';
 import { categoryUsage } from '../../domain/integrity';
 import { Card } from '../../ui/Card';
+import { useConfirm } from '../../ui/Confirm';
 import { Modal } from '../../ui/Modal';
+import { useToast } from '../../ui/Toast';
 import { userMessage } from '../../ui/errors';
 import { Field } from '../../ui/Field';
 import { FormIssues } from '../../ui/FormIssues';
@@ -27,6 +29,7 @@ const byName = (a: Category, b: Category) => a.name.localeCompare(b.name, 'it');
 
 function CategoryForm({ category, onDone }: { category: Category | null; onDone: () => void }) {
   const { save } = useData();
+  const { notify } = useToast();
   const { categories } = useReadyData();
   const [name, setName] = useState(category?.name ?? '');
   const [kind, setKind] = useState<Category['kind']>(category?.kind ?? 'expense');
@@ -57,6 +60,7 @@ function CategoryForm({ category, onDone }: { category: Category | null; onDone:
       await save({
         categories: category ? { update: [result.value] } : { insert: [result.value] },
       });
+      notify(strings.feedback.category.saved);
       onDone();
     } catch (e) {
       setError(userMessage(e));
@@ -141,6 +145,8 @@ function CategoryForm({ category, onDone }: { category: Category | null; onDone:
 
 export function CategoriesCard() {
   const { save } = useData();
+  const confirm = useConfirm();
+  const { notify } = useToast();
   const { categories, transactions } = useReadyData();
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -152,12 +158,33 @@ export function CategoriesCard() {
       setNotice(strings.categories.cannotDelete(usage.transactions, usage.children));
       return;
     }
-    if (!window.confirm(strings.categories.confirmDelete(category.name))) return;
+    const f = strings.feedback.category;
+    const ok = await confirm({
+      title: f.deleteTitle(category.name),
+      message: f.deleteMessage,
+      confirmLabel: strings.common.delete,
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await save({ categories: { update: [softDelete(category)] } });
     } catch (error) {
       setNotice(userMessage(error));
+      return;
     }
+    notify(f.deleted, {
+      action: {
+        label: strings.feedback.undo,
+        run: async () => {
+          try {
+            await save({ categories: { update: [restore(category)] } });
+            notify(strings.feedback.undoDone);
+          } catch (error) {
+            setNotice(userMessage(error));
+          }
+        },
+      },
+    });
   };
 
   const row = (category: Category, isChild: boolean) => (

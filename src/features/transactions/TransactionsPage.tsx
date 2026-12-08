@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useData } from '../../app/DataProvider';
-import { softDelete, type Dataset } from '../../data/repository';
+import { restore, softDelete, type Dataset } from '../../data/repository';
 import type { Transaction } from '../../data/schema';
 import { formatDateIt } from '../../domain/dates';
 import { oneSidedGroups } from '../../domain/movements';
@@ -15,7 +15,9 @@ import {
 import { formatMoney } from '../../domain/money';
 import { AddButton } from '../../ui/AddButton';
 import { Card, EmptyState } from '../../ui/Card';
+import { useConfirm } from '../../ui/Confirm';
 import { Modal } from '../../ui/Modal';
+import { useToast } from '../../ui/Toast';
 import { PageHeader } from '../../ui/PageHeader';
 import { userMessage } from '../../ui/errors';
 import { signedMoney } from '../../ui/format';
@@ -68,6 +70,8 @@ function TransactionsView({
   onAddingChange: (adding: boolean) => void;
 }) {
   const { save } = useData();
+  const confirm = useConfirm();
+  const { notify } = useToast();
   const { range, accountIds, period, setPeriod, setAccountIds } = useFilters();
   const location = useLocation();
   const [categoryIds, setCategoryIds] = useState<readonly string[]>([]);
@@ -144,15 +148,41 @@ function TransactionsView({
     const group = tx.transfer_group_id;
     // Un giroconto ha due lati: si eliminano sempre insieme, anche se uno è fuori dai filtri.
     const targets = group ? data.transactions.filter((t) => t.transfer_group_id === group) : [tx];
-    const message = group
-      ? strings.transactions.confirmDeleteTransfer
-      : strings.transactions.confirmDelete(tx.description);
-    if (!window.confirm(message)) return;
+    const f = strings.feedback.movement;
+    const ok = await confirm({
+      title: group ? f.transferTitle : f.deleteTitle,
+      message: group
+        ? targets.length > 1
+          ? f.transferTwoSides
+          : f.transferOneSide
+        : f.deleteMessage(
+            tx.description,
+            signedMoney(tx.amount_minor, tx.currency),
+            formatDateIt(tx.date),
+          ),
+      confirmLabel: strings.common.delete,
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await save({ transactions: { update: targets.map((t) => softDelete(t)) } });
     } catch (error) {
       setNotice(userMessage(error));
+      return;
     }
+    notify(group ? f.transferDeleted : f.deleted, {
+      action: {
+        label: strings.feedback.undo,
+        run: async () => {
+          try {
+            await save({ transactions: { update: targets.map((t) => restore(t)) } });
+            notify(strings.feedback.undoDone);
+          } catch (error) {
+            setNotice(userMessage(error));
+          }
+        },
+      },
+    });
   };
 
   const shown = filtered.slice(0, visible);

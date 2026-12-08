@@ -10,6 +10,7 @@ import { userMessage } from '../../ui/errors';
 import { Field } from '../../ui/Field';
 import { FormIssues } from '../../ui/FormIssues';
 import { alertClass, buttonClass, inputClass, secondaryButtonClass } from '../../ui/styles';
+import { useToast } from '../../ui/Toast';
 import { strings } from '../../ui/strings';
 
 const t = strings.investments.tradeForm;
@@ -27,6 +28,7 @@ export function TradeForm({
   onDone: () => void;
 }) {
   const { save, rateFor } = useData();
+  const { notify } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 
   // Si propone l'ultimo prezzo noto: di solito è quello da cui si parte.
@@ -75,6 +77,7 @@ export function TradeForm({
       }
       setIssues([]);
       await save({ investmentTransactions: { insert: [result.value] } });
+      notify(strings.feedback.operation.saved);
       onDone();
     } catch (e) {
       setError(userMessage(e));

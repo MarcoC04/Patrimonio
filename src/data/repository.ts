@@ -82,6 +82,14 @@ export function softDelete<T extends { deleted: boolean; updated_at: string }>(
   return { ...entity, deleted: true, updated_at: now.toISOString() };
 }
 
+/** Annulla una cancellazione logica: la riga torna attiva (`deleted` = false). */
+export function restore<T extends { deleted: boolean; updated_at: string }>(
+  entity: T,
+  now: Date = new Date(),
+): T {
+  return { ...entity, deleted: false, updated_at: now.toISOString() };
+}
+
 export interface DataIssue {
   table: string;
   /** Numero di riga nel foglio (la 1 è l'intestazione). */

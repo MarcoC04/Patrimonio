@@ -9,6 +9,7 @@ import { userMessage } from '../../ui/errors';
 import { Field } from '../../ui/Field';
 import { FormIssues } from '../../ui/FormIssues';
 import { alertClass, buttonClass, inputClass, secondaryButtonClass } from '../../ui/styles';
+import { useToast } from '../../ui/Toast';
 import { strings } from '../../ui/strings';
 
 const t = strings.investments.priceForm;
@@ -24,6 +25,7 @@ export function PriceForm({
   onDone: () => void;
 }) {
   const { save } = useData();
+  const { notify } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 
   const known = priceAt(asset.id, data.priceHistory, data.investmentTransactions, todayIso());
@@ -53,6 +55,7 @@ export function PriceForm({
     try {
       const { point, isUpdate } = result.value;
       await save({ priceHistory: isUpdate ? { update: [point] } : { insert: [point] } });
+      notify(strings.feedback.asset.priceSaved);
       onDone();
     } catch (e) {
       setError(userMessage(e));

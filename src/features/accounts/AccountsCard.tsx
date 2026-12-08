@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useConfirm } from '../../ui/Confirm';
 import { Modal } from '../../ui/Modal';
+import { useToast } from '../../ui/Toast';
 import { useData, useReadyData } from '../../app/DataProvider';
-import { softDelete } from '../../data/repository';
+import { restore, softDelete } from '../../data/repository';
 import { ACCOUNT_TYPES, type Account } from '../../data/schema';
 import {
   createAccount,
@@ -32,6 +34,7 @@ import { strings } from '../../ui/strings';
 
 function AccountForm({ account, onDone }: { account: Account | null; onDone: () => void }) {
   const { save } = useData();
+  const { notify } = useToast();
   const { accounts, transactions } = useReadyData();
   const [name, setName] = useState(account?.name ?? '');
   const [institution, setInstitution] = useState(account?.institution ?? '');
@@ -91,6 +94,7 @@ function AccountForm({ account, onDone }: { account: Account | null; onDone: () 
         // Un saldo riallineato a mano vale come "ricavato": i prossimi estratti lo confrontano.
         ...(realized ? { meta: { [anchoredKey(account.id)]: '1' } } : {}),
       });
+      notify(strings.feedback.account.saved);
       onDone();
     } catch (e) {
       setError(userMessage(e));
@@ -278,6 +282,8 @@ function AccountRow({
 
 export function AccountsCard() {
   const { save } = useData();
+  const confirm = useConfirm();
+  const { notify } = useToast();
   const { accounts, transactions } = useReadyData();
   const [editing, setEditing] = useState<Account | 'new' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -294,8 +300,28 @@ export function AccountsCard() {
           setNotice(strings.accounts.cannotDelete(usage));
           return;
         }
-        if (!window.confirm(strings.accounts.confirmDelete(account.name))) return;
+        const f = strings.feedback.account;
+        const ok = await confirm({
+          title: f.deleteTitle(account.name),
+          message: f.deleteMessage,
+          confirmLabel: strings.common.delete,
+          danger: true,
+        });
+        if (!ok) return;
         await save({ accounts: { update: [softDelete(account)] } });
+        notify(f.deleted, {
+          action: {
+            label: strings.feedback.undo,
+            run: async () => {
+              try {
+                await save({ accounts: { update: [restore(account)] } });
+                notify(strings.feedback.undoDone);
+              } catch (error) {
+                setNotice(userMessage(error));
+              }
+            },
+          },
+        });
       } else {
         await save({ accounts: { update: [setArchived(account, action === 'archive')] } });
       }

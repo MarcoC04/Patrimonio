@@ -10,6 +10,7 @@ import { userMessage } from '../../ui/errors';
 import { Field } from '../../ui/Field';
 import { FormIssues } from '../../ui/FormIssues';
 import { alertClass, buttonClass, inputClass, secondaryButtonClass } from '../../ui/styles';
+import { useToast } from '../../ui/Toast';
 import { strings } from '../../ui/strings';
 
 const t = strings.investments.holdingForm;
@@ -17,6 +18,7 @@ const t = strings.investments.holdingForm;
 /** Nuovo asset già posseduto: nome, quantità, prezzo pagato e (facoltativo) prezzo attuale. */
 export function HoldingForm({ data, onDone }: { data: Dataset; onDone: () => void }) {
   const { save, rateFor } = useData();
+  const { notify } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
 
   const [name, setName] = useState('');
@@ -79,6 +81,7 @@ export function HoldingForm({ data, onDone }: { data: Dataset; onDone: () => voi
         investmentTransactions: { insert: [trade] },
         ...(price ? { priceHistory: { insert: [price] } } : {}),
       });
+      notify(strings.feedback.asset.added);
       onDone();
     } catch (e) {
       setError(userMessage(e));
