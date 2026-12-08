@@ -54,7 +54,7 @@ export function Popover({ buttonLabel, panelLabel, button, children }: PopoverPr
         <div
           role="dialog"
           aria-label={panelLabel}
-          className="absolute right-0 top-full z-30 mt-2 max-h-[75dvh] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line bg-surface p-4 shadow-xl shadow-black/40"
+          className="absolute right-0 top-full z-30 mt-2 max-h-[75dvh] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-line p-4 shadow-xl shadow-black/40 glass-panel"
         >
           {children(() => setOpen(false))}
         </div>

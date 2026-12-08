@@ -55,7 +55,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 md:bottom-6"
       >
         {active && (
-          <div className="pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl border border-control bg-surface-2 py-1 pl-4 pr-1 text-sm shadow-xl shadow-black/40">
+          <div className="pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl border border-control py-1 pl-4 pr-1 text-sm shadow-xl shadow-black/40 glass-panel">
             <span className="py-2">{active.message}</span>
             {active.action && (
               <button

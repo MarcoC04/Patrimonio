@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brandFor } from './brands';
+import { brandFor, brandForAccount } from './brands';
 
 describe('brandFor', () => {
   it('riconosce le descrizioni tipiche dell’estratto conto', () => {
@@ -41,5 +41,22 @@ describe('brandFor', () => {
   it('un negozio sconosciuto non ha marchio', () => {
     expect(brandFor('Bar Mario Roma')).toBeNull();
     expect(brandFor('')).toBeNull();
+  });
+});
+
+describe('altri marchi e logo del conto', () => {
+  it('Alibaba e gli acquisti di ETF (MSCI) hanno un logo', () => {
+    expect(brandFor('ALIBABA.COM SINGAPORE')?.icon?.path.length).toBeGreaterThan(10);
+    expect(brandFor('Acquisto MSCI World ETF')?.name).toBe('MSCI');
+    expect(brandFor('iShares Core MSCI')?.name).toBe('MSCI');
+  });
+
+  it('il logo del conto si ricava dal nome o dalla banca', () => {
+    expect(brandForAccount({ name: 'Revolut' })?.name).toBe('Revolut');
+    expect(brandForAccount({ name: 'Conto principale', institution: 'Fineco' })?.name).toBe(
+      'Fineco',
+    );
+    expect(brandForAccount({ name: 'Trade Republic' })?.image).toBeTruthy();
+    expect(brandForAccount({ name: 'Contanti', institution: '' })).toBeNull();
   });
 });

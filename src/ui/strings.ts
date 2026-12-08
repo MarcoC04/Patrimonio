@@ -362,6 +362,26 @@ export const strings = {
     },
   },
 
+  appearance: {
+    title: 'Aspetto',
+    intro:
+      'Stile Liquid Glass: riquadri di vetro con sfocatura e riflessi. Le scelte valgono solo su questo dispositivo e si vedono subito.',
+    glass: 'Liquid Glass',
+    glassHint: 'Superfici di vetro semitrasparente. Spento: riquadri pieni.',
+    intensity: 'Intensità del vetro',
+    intensityHint: 'Più forte = più sfocato e più trasparente.',
+    levels: { soft: 'Leggero', medium: 'Medio', strong: 'Forte' },
+    highlights: 'Riflessi sui bordi',
+    highlightsHint: 'Una luce chiara sul bordo dei riquadri.',
+    glow: 'Sfondo con aloni di colore',
+    glowHint: 'Macchie di colore dietro al vetro: è ciò che il vetro sfoca.',
+    reset: 'Ripristina l’aspetto iniziale',
+    systemNote:
+      'Se sul dispositivo hai attivato “Riduci trasparenza”, l’app usa riquadri pieni anche con il vetro acceso.',
+    preview: 'Anteprima',
+    previewText: 'Così appare un riquadro con le impostazioni scelte.',
+  },
+
   settingsList: {
     back: 'Impostazioni',
     sections: {
@@ -371,6 +391,7 @@ export const strings = {
       },
       accounts: { title: 'Conti', description: 'Saldi iniziali, valute e conti archiviati' },
       categories: { title: 'Categorie', description: 'Spese, entrate e sottocategorie' },
+      appearance: { title: 'Aspetto', description: 'Liquid Glass, trasparenza e sfondo' },
       pin: { title: 'Sicurezza', description: 'PIN e blocco automatico' },
       export: { title: 'Esporta i dati', description: 'Copia di tutti i dati in CSV o JSON' },
       about: { title: 'Informazioni', description: 'Versione dell’app e backup' },
@@ -815,6 +836,12 @@ export const strings = {
   },
 
   importStatement: {
+    pickAccount: 'Da quale conto vuoi importare?',
+    sheetTitle: (account: string) => `Estratto conto: ${account}`,
+    sheetIntro: (format: string) =>
+      `Scegli il file dell’estratto (${format}). Resta sul dispositivo e non viene salvato.`,
+    chooseFile: 'Scegli il file',
+    needFormat: 'Per questo conto scegli prima il formato del file.',
     title: 'Importa estratto conto',
     anotherOne: 'Importa un altro estratto',
     goToMovements: 'Vai ai movimenti',
@@ -937,6 +964,9 @@ export const strings = {
     },
     history: {
       title: 'Importazioni precedenti',
+      count: (n: number) => (n === 1 ? '1 importazione' : `${n} importazioni`),
+      search: 'Cerca per file, conto o data',
+      noMatch: 'Nessuna importazione corrisponde alla ricerca.',
       empty: 'Nessuna importazione ancora.',
       item: (rows: number, date: string) => `${rows} ${rows === 1 ? 'riga' : 'righe'} · ${date}`,
       undo: 'Annulla importazione',

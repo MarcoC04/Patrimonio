@@ -24,7 +24,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { userMessage } from '../../ui/errors';
 import { signedMoney } from '../../ui/format';
 import { ActionIcon } from '../../ui/icons';
-import { Avatar, MerchantAvatar } from '../../ui/Avatar';
+import { MerchantAvatar } from '../../ui/Avatar';
 import {
   alertClass,
   buttonClass,
@@ -375,7 +375,7 @@ function TransactionsView({
               key={day.date}
               aria-label={dayHeading(day.date, today, strings.transactions.day)}
             >
-              <header className="sticky top-0 z-10 -mx-1 flex items-baseline justify-between gap-3 bg-surface px-1 pb-1 pt-3">
+              <header className="sticky top-0 z-10 -mx-1 flex items-baseline justify-between gap-3 px-1 pb-1 pt-3 glass-sticky">
                 <h3 className="text-sm font-semibold text-fg">
                   {dayHeading(day.date, today, strings.transactions.day)}
                 </h3>
@@ -398,18 +398,11 @@ function TransactionsView({
                   const name = tx.description || detail;
                   const body = (
                     <>
-                      {/* I giroconti restano con l'iniziale: la banca nel testo non è un negozio */}
-                      {isTransfer ? (
-                        <Avatar
-                          label={name}
-                          color={categoryColorOf(tx.category_id, data.categories, true)}
-                        />
-                      ) : (
-                        <MerchantAvatar
-                          label={name}
-                          color={categoryColorOf(tx.category_id, data.categories, false)}
-                        />
-                      )}
+                      {/* Anche i giroconti mostrano il logo se nominano una banca (es. Trade Republic) */}
+                      <MerchantAvatar
+                        label={name}
+                        color={categoryColorOf(tx.category_id, data.categories, isTransfer)}
+                      />
                       <div className="min-w-0">
                         <p className="truncate font-medium">{name}</p>
                         <p className="truncate text-xs text-muted">

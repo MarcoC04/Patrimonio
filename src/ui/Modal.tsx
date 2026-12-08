@@ -9,6 +9,8 @@ interface ModalProps {
   onClose: () => void;
   /** Finestra piccola al centro anche sul telefono (conferme), senza barra del titolo. */
   compact?: boolean;
+  /** Finestra che scende dall'alto (menu di scelta rapida), come un foglio. */
+  fromTop?: boolean;
   children: ReactNode;
 }
 
@@ -20,7 +22,7 @@ const FOCUSABLE =
  * Blocca lo scorrimento della pagina sotto, tiene la tastiera dentro la finestra e, alla chiusura,
  * riporta il focus sull'elemento che l'aveva aperta.
  */
-export function Modal({ title, onClose, compact = false, children }: ModalProps) {
+export function Modal({ title, onClose, compact = false, fromTop = false, children }: ModalProps) {
   const titleId = useId();
   const panel = useRef<HTMLDivElement>(null);
   // Sempre l'ultima funzione di chiusura, senza rimontare gli effetti a ogni render.
@@ -65,7 +67,11 @@ export function Modal({ title, onClose, compact = false, children }: ModalProps)
   return createPortal(
     <div
       className={`fixed inset-0 z-50 flex justify-center bg-black/70 ${
-        compact ? 'items-center p-4' : 'items-stretch md:items-center md:p-6'
+        compact
+          ? 'items-center p-4'
+          : fromTop
+            ? 'items-start md:p-6'
+            : 'items-stretch md:items-center md:p-6'
       }`}
     >
       <div
@@ -75,14 +81,20 @@ export function Modal({ title, onClose, compact = false, children }: ModalProps)
         aria-labelledby={compact ? undefined : titleId}
         aria-label={compact ? title : undefined}
         tabIndex={-1}
-        className={`relative flex w-full flex-col overflow-y-auto bg-surface outline-none ${
+        className={`relative flex w-full flex-col overflow-y-auto outline-none glass-panel ${
+          fromTop
+            ? 'sheet-down max-h-[88dvh] rounded-b-3xl border-b border-line shadow-2xl shadow-black/50 md:max-w-xl md:rounded-3xl md:border'
+            : ''
+        } ${
           compact
             ? 'max-h-[85dvh] max-w-sm rounded-2xl border border-line shadow-2xl shadow-black/50'
-            : 'max-h-dvh md:max-w-xl md:rounded-2xl md:border md:border-line md:shadow-2xl md:shadow-black/50'
+            : fromTop
+              ? ''
+              : 'max-h-dvh md:max-w-xl md:rounded-2xl md:border md:border-line md:shadow-2xl md:shadow-black/50'
         }`}
       >
         {!compact && (
-          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2">
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line px-4 py-2 glass-sticky">
             <p id={titleId} className="min-w-0 truncate font-semibold">
               {title}
             </p>

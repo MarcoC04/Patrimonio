@@ -17,10 +17,13 @@ import { guessParserId } from '../../import/guessFormat';
 import { getParser, isParserId, PARSERS } from '../../import/parsers';
 import { readStatement } from '../../import/readStatement';
 import type { ParserId } from '../../import/types';
+import { AccountAvatar } from '../../ui/Avatar';
 import { userMessage } from '../../ui/errors';
 import { Field } from '../../ui/Field';
+import { Modal } from '../../ui/Modal';
 import { alertClass, buttonClass, inputClass, secondaryButtonClass } from '../../ui/styles';
 import { strings } from '../../ui/strings';
+import { palette } from '../../ui/theme';
 import { ImportHistory } from './ImportHistory';
 import { ImportRowEditor } from './ImportRowEditor';
 
@@ -88,6 +91,8 @@ export function ImportFlow({ data, onDone }: Props) {
   const [problems, setProblems] = useState<Map<number, string[]>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'reading' | 'saving' | null>(null);
+  // Menu che scende dall'alto per scegliere il file del conto toccato.
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const categories = data.categories;
 
@@ -113,6 +118,7 @@ export function ImportFlow({ data, onDone }: Props) {
       }
       setProblems(new Map());
       setAttentionKeys(null);
+      setSheetOpen(false);
       setLoaded({
         parserId,
         filename: file.name,
@@ -458,85 +464,111 @@ export function ImportFlow({ data, onDone }: Props) {
     );
   }
 
+  const errorBox = error && (
+    <p role="alert" className={`${alertClass} mb-3`}>
+      {error}
+    </p>
+  );
+
   return (
     <section aria-label={t.title} className="mb-4 rounded-lg border border-line p-3">
-      <h3 className="mb-3 font-semibold">{t.step1}</h3>
-      {error && (
-        <p role="alert" className={`${alertClass} mb-3`}>
-          {error}
-        </p>
-      )}
+      <h3 className="mb-3 font-semibold">{t.pickAccount}</h3>
+      {!sheetOpen && errorBox}
 
-      <Field label={t.account} htmlFor="import-account">
-        <select
-          id="import-account"
-          value={accountId}
-          onChange={(e) => {
-            setAccountId(e.target.value);
-            setChangingFormat(false);
-            setError(null);
-          }}
-          className={inputClass}
-        >
-          {accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.name}
-            </option>
-          ))}
-        </select>
-      </Field>
-
-      {parser && !changingFormat ? (
-        <p className="mb-3 flex flex-wrap items-center gap-x-3 text-sm">
-          <span>
-            {t.formatLabel}: <strong>{t.formatName(parser.label, parser.fileKind)}</strong>
-          </span>
+      {/* Un pulsante con il logo per ogni conto: toccandolo si apre il menu per scegliere il file */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {accounts.map((a) => (
           <button
+            key={a.id}
             type="button"
-            className="min-h-11 font-medium text-accent underline"
-            onClick={() => setChangingFormat(true)}
+            aria-label={a.name}
+            onClick={() => {
+              setAccountId(a.id);
+              setChangingFormat(false);
+              setError(null);
+              setSheetOpen(true);
+            }}
+            className="glass-control flex min-h-32 min-w-0 flex-col items-center justify-center gap-3 rounded-2xl border border-control bg-surface-2 p-4 transition-colors hover:border-accent hover:bg-line"
           >
-            {t.formatChange}
+            <AccountAvatar account={a} color={palette.muted} size="lg" />
+            <span className="line-clamp-2 max-w-full break-words text-center font-medium">
+              {a.name}
+            </span>
           </button>
-        </p>
-      ) : (
-        <Field label={t.format} htmlFor="import-format" hint={t.formatHint}>
-          <select
-            id="import-format"
-            value={parserId ?? ''}
-            onChange={(e) => setPicked({ accountId, value: e.target.value })}
-            className={inputClass}
-          >
-            <option value="">{t.chooseFormat}</option>
-            {PARSERS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {t.formatName(p.label, p.fileKind)}
-              </option>
-            ))}
-          </select>
-        </Field>
+        ))}
+      </div>
+
+      {sheetOpen && account && (
+        <Modal title={t.sheetTitle(account.name)} fromTop onClose={() => setSheetOpen(false)}>
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <AccountAvatar account={account} color={palette.muted} size="lg" />
+              <div className="min-w-0">
+                <h3 className="truncate text-lg font-semibold">{account.name}</h3>
+                {parser && (
+                  <p className="text-sm text-muted">
+                    {t.formatName(parser.label, parser.fileKind)}
+                  </p>
+                )}
+              </div>
+            </div>
+            {errorBox}
+
+            {parser && !changingFormat ? (
+              <>
+                <p className="text-sm text-muted">{t.sheetIntro(parser.label)}</p>
+                <button
+                  type="button"
+                  className="min-h-11 text-sm font-medium text-accent underline"
+                  onClick={() => setChangingFormat(true)}
+                >
+                  {t.formatChange}
+                </button>
+              </>
+            ) : (
+              <Field label={t.format} htmlFor="import-format" hint={t.formatHint}>
+                <select
+                  id="import-format"
+                  value={parserId ?? ''}
+                  onChange={(e) => setPicked({ accountId, value: e.target.value })}
+                  className={inputClass}
+                >
+                  <option value="">{t.chooseFormat}</option>
+                  {PARSERS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {t.formatName(p.label, p.fileKind)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+
+            <input
+              ref={fileInput}
+              id="import-file"
+              type="file"
+              accept={parser?.accept}
+              disabled={!parser || busy !== null}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void readFile(file);
+              }}
+              className="sr-only"
+              tabIndex={-1}
+              aria-label={t.file}
+            />
+            <button
+              type="button"
+              className={`${buttonClass} w-full`}
+              disabled={!parser || busy !== null}
+              onClick={() => fileInput.current?.click()}
+            >
+              {busy === 'reading' ? t.reading : t.chooseFile}
+            </button>
+            {!parser && <p className="text-sm text-muted">{t.needFormat}</p>}
+          </div>
+        </Modal>
       )}
-
-      <Field
-        label={t.file}
-        htmlFor="import-file"
-        hint={parser ? t.fileHint(parser.fileKind) : t.needAccountAndFormat}
-      >
-        <input
-          ref={fileInput}
-          id="import-file"
-          type="file"
-          accept={parser?.accept}
-          disabled={!parser || busy !== null}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void readFile(file);
-          }}
-          className={inputClass}
-        />
-      </Field>
-
-      {busy === 'reading' && <p className="mb-3 text-sm text-muted">{t.reading}</p>}
 
       <ImportHistory data={data} onUndone={(message) => onDone(message)} />
     </section>

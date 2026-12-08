@@ -6,6 +6,7 @@ import traderepublic from '../assets/brands/traderepublic.svg';
 import verymobile from '../assets/brands/verymobile.svg';
 import {
   siAirbnb,
+  siAlibabadotcom,
   siAlipay,
   siAliexpress,
   siApple,
@@ -144,6 +145,13 @@ const ENTRIES: readonly Entry[] = [
     path: 'M2.5 18.5 1.5 7l5.6 4.6L12 4.5l4.9 7.1L22.5 7l-1 11.5ZM3 20h18v1.8H3Z',
   },
   { keywords: ['eldorado'], name: 'Eldorado', color: '#fdb614', image: eldorado },
+  // Acquisti di ETF e fondi (es. "MSCI World"): barre in crescita, nel blu di un indice azionario
+  {
+    keywords: ['msci', 'ishares', 'vanguard', 'xtrackers', 'amundi', 'etf'],
+    name: 'MSCI',
+    color: '#1d5fd1',
+    path: 'M3 21h18v-1.8H3Zm1.5-3.6h3.6v-6H4.5Zm5.7 0h3.6V7.8h-3.6Zm5.7 0h3.6V3.6h-3.6Z',
+  },
   { keywords: ['alipay', 'ant group'], name: 'Alipay', color: '#1677ff', icon: siAlipay },
   { keywords: ['trade republic'], name: 'Trade Republic', color: '#ffffff', image: traderepublic },
   { keywords: ['coopvoce', 'coop voce'], name: 'CoopVoce', color: '#e2001a', image: coopvoce },
@@ -154,6 +162,7 @@ const ENTRIES: readonly Entry[] = [
     image: verymobile,
   },
   { keywords: ['amazon', 'amzn'], name: 'Amazon', color: '#ff9900' },
+  { keywords: ['alibaba'], name: 'Alibaba', color: '#ff6a00', icon: siAlibabadotcom },
   { keywords: ['aliexpress'], name: 'AliExpress', color: '#e62e04', icon: siAliexpress },
   { keywords: ['zalando'], name: 'Zalando', color: '#ff6900', icon: siZalando },
   // MangoPay è il servizio di pagamento che compare negli estratti conto di Vinted
@@ -269,4 +278,15 @@ export function brandFor(description: string): Brand | null {
   if (cache.size > 2000) cache.clear();
   cache.set(description, brand);
   return brand;
+}
+
+/**
+ * Logo di un conto: dal nome del conto o, se non basta, dalla banca scritta nel conto
+ * ("Fineco", "Revolut", "Trade Republic"). `null` se non è una banca nota.
+ */
+export function brandForAccount(account: {
+  name: string;
+  institution?: string | null;
+}): Brand | null {
+  return brandFor(account.name) ?? (account.institution ? brandFor(account.institution) : null);
 }

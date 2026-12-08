@@ -35,7 +35,7 @@ function Logo() {
 export function Shell() {
   return (
     <div className="min-h-dvh md:flex">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-sidebar p-4 md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line p-4 md:flex glass-bar">
         <div className="mb-6 flex items-center gap-3 px-1">
           <Logo />
           <p className="text-lg font-bold">{strings.appTitle}</p>
@@ -73,7 +73,7 @@ export function Shell() {
 
       <nav
         aria-label={strings.nav.label}
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 rounded-t-2xl border-t border-line bg-sidebar pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 rounded-t-2xl border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden glass-bar"
       >
         {NAV_ITEMS.map((item) => (
           <NavLink key={item.path} to={item.path} end={item.path === '/'} className={bottomLink}>

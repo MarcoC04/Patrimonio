@@ -7,6 +7,7 @@ import { AccountsCard } from '../accounts/AccountsCard';
 import { CategoriesCard } from '../categories/CategoriesCard';
 import { DataGate } from '../DataGate';
 import { AboutCard } from './AboutCard';
+import { AppearanceCard } from './AppearanceCard';
 import { ConnectionCard } from './ConnectionCard';
 import { ExportCard } from './ExportCard';
 import { PinCard } from './PinCard';
@@ -21,6 +22,8 @@ function SectionBody({ section }: { section: SettingsSectionKey }) {
       return <DataGate title={strings.accounts.title}>{() => <AccountsCard />}</DataGate>;
     case 'categories':
       return <DataGate title={strings.categories.title}>{() => <CategoriesCard />}</DataGate>;
+    case 'appearance':
+      return <AppearanceCard />;
     case 'pin':
       return <PinCard />;
     case 'export':

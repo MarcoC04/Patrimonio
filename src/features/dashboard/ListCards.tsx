@@ -4,7 +4,7 @@ import { percentOf } from '../../domain/dashboard';
 import { formatDecimal } from '../../domain/decimal';
 import { portfolioSummary } from '../../domain/investments';
 import { formatMoney } from '../../domain/money';
-import { Avatar, MerchantAvatar } from '../../ui/Avatar';
+import { AccountAvatar, Avatar, MerchantAvatar } from '../../ui/Avatar';
 import { ImportLink } from '../../ui/EmptyLinks';
 import { Card, EmptyState } from '../../ui/Card';
 import { formatTenthsPercent, signedMoney } from '../../ui/format';
@@ -47,7 +47,7 @@ export function AccountsBalanceCard({ model }: { model: OverviewModel }) {
             {model.balances.map(({ account, balanceMinor }, index) => (
               <li key={account.id} className="border-t border-line-soft py-3 first:border-t-0">
                 <div className="flex items-center gap-3">
-                  <Avatar label={account.name} color={sliceColor(index)} />
+                  <AccountAvatar account={account} color={sliceColor(index)} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{account.name}</p>
                     <p className="text-xs text-muted">{strings.accounts.types[account.type]}</p>

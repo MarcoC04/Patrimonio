@@ -1,6 +1,8 @@
 import type { Account, Category } from '../../data/schema';
 import { formatDateIt } from '../../domain/dates';
 import { PERIOD_PRESETS, type PeriodFilter, type PeriodPreset } from '../../domain/period';
+import { BrandBadge } from '../../ui/Avatar';
+import { brandForAccount } from '../../ui/brands';
 import { ActionIcon } from '../../ui/icons';
 import { Popover } from '../../ui/Popover';
 import { inputClass, secondaryButtonClass, segmentClass } from '../../ui/styles';
@@ -153,16 +155,20 @@ export function FilterMenu({
                   </button>
                   {visible.map((account) => {
                     const active = accountIds.includes(account.id);
+                    const brand = brandForAccount(account);
                     return (
                       <button
                         key={account.id}
                         type="button"
                         aria-pressed={active}
+                        aria-label={account.name}
+                        title={account.name}
                         className={chip(active)}
                         onClick={() => toggleAccount(account.id)}
                       >
                         {active && <Check />}
-                        {account.name}
+                        {/* Con un logo noto si mostra solo quello (il nome resta per i lettori di schermo) */}
+                        {brand ? <BrandBadge brand={brand} size="sm" /> : account.name}
                       </button>
                     );
                   })}
