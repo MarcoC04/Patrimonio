@@ -74,11 +74,14 @@ function TransactionsView({
   data,
   adding,
   onAddingChange,
+  searching,
 }: {
   data: Dataset;
   /** Il "+" dell'intestazione apre il modulo del nuovo movimento. */
   adding: boolean;
   onAddingChange: (adding: boolean) => void;
+  /** La lente dell'intestazione mostra o nasconde il campo di ricerca. */
+  searching: boolean;
 }) {
   const { save } = useData();
   const confirm = useConfirm();
@@ -163,6 +166,11 @@ function TransactionsView({
       setAccountIds([]);
     }
   }, [location.key, location.state, setPeriod, setAccountIds]);
+
+  // Chiudendo la ricerca si torna a vedere tutto.
+  useEffect(() => {
+    if (!searching) setQuery('');
+  }, [searching]);
 
   // Cambiando filtro si riparte dalla prima pagina dell'elenco.
   useEffect(() => {
@@ -323,7 +331,7 @@ function TransactionsView({
           onChange: setCategoryIds,
         }}
       />
-      <SearchField value={query} onChange={setQuery} />
+      {searching && <SearchField value={query} onChange={setQuery} />}
       <Summary transactions={filtered} />
 
       <Card
@@ -531,6 +539,7 @@ function TransactionsView({
 export function TransactionsPage() {
   const { state } = useData();
   const [adding, setAdding] = useState(false);
+  const [searching, setSearching] = useState(false);
   return (
     <>
       <PageHeader
@@ -538,15 +547,39 @@ export function TransactionsPage() {
         showBell
         title={strings.transactions.title}
         actions={
-          <AddButton
-            label={strings.transactions.add}
-            disabled={state.status !== 'ready'}
-            onClick={() => setAdding(true)}
-          />
+          <>
+            <button
+              type="button"
+              aria-label={strings.transactions.search.label}
+              title={strings.transactions.search.label}
+              aria-pressed={searching}
+              disabled={state.status !== 'ready'}
+              onClick={() => setSearching((open) => !open)}
+              className={`grid size-11 shrink-0 place-items-center rounded-full border transition-colors disabled:opacity-50 ${
+                searching
+                  ? 'border-accent bg-accent/15 text-fg'
+                  : 'border-control bg-surface-2 text-muted hover:text-fg'
+              }`}
+            >
+              <ActionIcon name="search" />
+            </button>
+            <AddButton
+              label={strings.transactions.add}
+              disabled={state.status !== 'ready'}
+              onClick={() => setAdding(true)}
+            />
+          </>
         }
       />
       <DataGate title={strings.transactions.title}>
-        {(data) => <TransactionsView data={data} adding={adding} onAddingChange={setAdding} />}
+        {(data) => (
+          <TransactionsView
+            data={data}
+            adding={adding}
+            onAddingChange={setAdding}
+            searching={searching}
+          />
+        )}
       </DataGate>
     </>
   );

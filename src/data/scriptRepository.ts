@@ -147,10 +147,27 @@ export class ScriptRepository implements Repository {
   async load(): Promise<Dataset> {
     this.validated = false;
     // Le righe cancellate non servono all'app: non si scaricano (meno dati, caricamento più rapido).
-    const tabs = await this.api.read(
-      ALL_TABLES.map((t) => t.name),
-      { skipDeleted: true },
+    // La lettura è divisa in gruppi di schede chiesti insieme: lo script li elabora in parallelo
+    // e il tempo totale è quello del gruppo più lento, non la somma.
+    const names = ALL_TABLES.map((t) => t.name);
+    const heavy = [transactionsTable.name];
+    const medium = [
+      fxRatesTable.name,
+      priceHistoryTable.name,
+      investmentTransactionsTable.name,
+      importBatchesTable.name,
+    ];
+    const groups = [
+      heavy,
+      medium,
+      names.filter((n) => !heavy.includes(n) && !medium.includes(n)),
+    ].map((group) => group.filter((n) => names.includes(n)));
+    const parts = await Promise.all(
+      groups
+        .filter((group) => group.length > 0)
+        .map((group) => this.api.read(group, { skipDeleted: true })),
     );
+    const tabs: Record<string, string[][]> = Object.assign({}, ...parts);
     const issues: DataIssue[] = [];
     const values = (name: string) => tabs[name] ?? [];
 

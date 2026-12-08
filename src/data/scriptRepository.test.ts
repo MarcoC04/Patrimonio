@@ -154,10 +154,10 @@ describe('ScriptRepository.load e save', () => {
     });
   });
 
-  it('la lettura è una sola richiesta per tutte le schede', async () => {
+  it('la lettura è fatta in 3 richieste parallele, non una per scheda', async () => {
     const before = ctx.requests();
     await ctx.repo.load();
-    expect(ctx.requests() - before).toBe(1);
+    expect(ctx.requests() - before).toBe(3);
   });
 
   it('salva più tabelle in una sola richiesta e le rilegge con i tipi giusti', async () => {

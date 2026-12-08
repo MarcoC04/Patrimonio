@@ -22,6 +22,7 @@ export function SearchField({
       </span>
       <input
         type="search"
+        autoFocus
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-label={t.label}

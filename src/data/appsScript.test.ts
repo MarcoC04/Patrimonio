@@ -29,7 +29,7 @@ describe('Code.gs: accesso', () => {
 
   it('con il foglio occupato risponde busy', () => {
     const { call } = createScript({ lockAvailable: false });
-    expect(call({ action: 'read', tabs: ['x'] })).toEqual({ ok: false, error: 'busy' });
+    expect(call({ action: 'init', tabs: tabs() })).toEqual({ ok: false, error: 'busy' });
   });
 });
 

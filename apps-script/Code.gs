@@ -71,13 +71,9 @@ function handle_(request) {
     case 'ping':
       return { ok: true, data: { version: SCRIPT_VERSION } };
     case 'read':
-      // Anche la lettura sotto lock: non si vede mai una scrittura a metà.
-      return {
-        ok: true,
-        data: withLock_(function () {
-          return read_(request.tabs, request.skipDeleted === true);
-        }),
-      };
+      // Nessun lock: letture in parallelo (l'app le divide in gruppi) e senza attese. L'app non
+      // scrive mentre sta leggendo, quindi non si vede una scrittura a metà.
+      return { ok: true, data: read_(request.tabs, request.skipDeleted === true) };
     case 'init':
       return {
         ok: true,
