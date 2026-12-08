@@ -43,7 +43,7 @@ export function SettingsSectionPage() {
         <ActionIcon name="back" />
         {strings.settingsList.back}
       </Link>
-      <PageHeader icon="settings" title={text.title} subtitle={text.description} />
+      <PageHeader icon="settings" title={text.title} />
       <SectionBody section={section.key} />
     </>
   );

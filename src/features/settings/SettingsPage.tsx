@@ -8,11 +8,7 @@ import { SETTINGS_SECTIONS } from './sections';
 export function SettingsPage() {
   return (
     <>
-      <PageHeader
-        icon="settings"
-        title={strings.pages.settings.title}
-        subtitle={strings.subtitles.settings}
-      />
+      <PageHeader icon="settings" title={strings.pages.settings.title} />
       <nav aria-label={strings.pages.settings.title}>
         <ul className="card divide-y divide-line-soft overflow-hidden">
           {SETTINGS_SECTIONS.map((section) => {

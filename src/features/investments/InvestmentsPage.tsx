@@ -359,7 +359,7 @@ function InvestmentsView({ data }: { data: Dataset }) {
 export function InvestmentsPage() {
   return (
     <>
-      <PageHeader icon="investments" title={t.title} subtitle={strings.subtitles.investments} />
+      <PageHeader icon="investments" title={t.title} />
       <DataGate title={t.title}>{(data) => <InvestmentsView data={data} />}</DataGate>
     </>
   );

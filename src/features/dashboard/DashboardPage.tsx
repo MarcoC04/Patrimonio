@@ -85,11 +85,7 @@ function DashboardView({ data }: { data: Dataset }) {
 export function DashboardPage() {
   return (
     <>
-      <PageHeader
-        icon="dashboard"
-        title={strings.dashboard.title}
-        subtitle={strings.subtitles.dashboard}
-      />
+      <PageHeader icon="dashboard" title={strings.dashboard.title} />
       <DataGate title={strings.dashboard.title}>{(data) => <DashboardView data={data} />}</DataGate>
     </>
   );

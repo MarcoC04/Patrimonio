@@ -16,7 +16,7 @@ export function ImportPage() {
 
   return (
     <>
-      <PageHeader icon="import" title={strings.nav.import} subtitle={strings.subtitles.import} />
+      <PageHeader icon="import" title={strings.nav.import} />
       <DataGate title={strings.nav.import}>
         {(data) =>
           success ? (

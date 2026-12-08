@@ -271,11 +271,7 @@ function TransactionsView({ data }: { data: Dataset }) {
 export function TransactionsPage() {
   return (
     <>
-      <PageHeader
-        icon="transactions"
-        title={strings.transactions.title}
-        subtitle={strings.subtitles.transactions}
-      />
+      <PageHeader icon="transactions" title={strings.transactions.title} />
       <DataGate title={strings.transactions.title}>
         {(data) => <TransactionsView data={data} />}
       </DataGate>

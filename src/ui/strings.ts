@@ -150,14 +150,6 @@ export const strings = {
     open: 'Vedi i movimenti',
   },
 
-  subtitles: {
-    dashboard: 'Il quadro dei tuoi conti e dei tuoi investimenti.',
-    transactions: 'Tutti i movimenti, con filtri per periodo, conto e categoria.',
-    import: 'Carica l’estratto conto della banca: l’app legge i movimenti e li categorizza.',
-    investments: 'Asset, quantità, prezzi e rendimento.',
-    settings: 'Collegamento, conti, categorie, sicurezza e dati.',
-  },
-
   common: {
     save: 'Salva',
     saving: 'Salvataggio…',
