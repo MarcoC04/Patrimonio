@@ -1,14 +1,93 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="appbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a203d"/><stop offset="1" stop-color="#0b0e18"/></linearGradient></defs><rect width="512" height="512" fill="url(#appbg)"/><g transform="translate(256 256) scale(1.25) translate(-256 -252)">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1a203d"/>
-      <stop offset="1" stop-color="#0b0e18"/>
+    
+    <linearGradient id="backLeft" x1="120" y1="220" x2="240" y2="390" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0284C7" stop-opacity="0.9" />
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.75" />
+      <stop offset="100%" stop-color="#67E8F9" stop-opacity="0.95" />
     </linearGradient>
+
+    
+    <linearGradient id="backRight" x1="250" y1="240" x2="395" y2="125" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.7" />
+      <stop offset="60%" stop-color="#7DD3FC" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.95" />
+    </linearGradient>
+
+    
+    <linearGradient id="innerFold" x1="120" y1="250" x2="400" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="50%" stop-color="#1E3A8A" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+
+    
+    <linearGradient id="mainRibbon" x1="115" y1="215" x2="405" y2="275" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="35%" stop-color="#0EA5E9" />
+      <stop offset="70%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+
+    
+    <linearGradient id="glassHighlight" x1="130" y1="190" x2="360" y2="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.65" />
+      <stop offset="40%" stop-color="#FFFFFF" stop-opacity="0.15" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+
+    
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0284C7" flood-opacity="0.22" />
+    </filter>
   </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <rect x="104" y="300" width="84" height="100" rx="14" fill="#8f9aff"/>
-  <rect x="214" y="220" width="84" height="180" rx="14" fill="#7a8bff"/>
-  <rect x="324" y="140" width="84" height="260" rx="14" fill="#6b7cff"/>
-  <polyline points="96,250 200,170 270,205 410,90" fill="none" stroke="#44c68e" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
-  <polygon points="430,70 350,78 422,150" fill="#44c68e"/>
-</svg>
+
+  <g filter="url(#softShadow)">
+    
+    <path d="M 118 258 
+             C 118 335, 118 388, 165 388 
+             C 218 388, 255 315, 285 262 
+             L 242 238 
+             C 215 288, 188 335, 162 335 
+             C 148 335, 148 302, 148 258 Z" fill="url(#backLeft)" />
+
+    
+    <path d="M 232 252 
+             C 262 195, 298 124, 352 124 
+             C 398 124, 398 175, 398 250 
+             L 368 250 
+             C 368 205, 368 176, 352 176 
+             C 325 176, 298 225, 272 272 Z" fill="url(#backRight)" />
+
+    
+    <path d="M 118 265 
+             C 118 228, 148 215, 188 232 
+             L 235 256 
+             L 210 278 
+             C 172 258, 148 255, 148 282 Z" fill="url(#innerFold)" />
+
+    
+    <path d="M 398 242 
+             C 398 278, 368 292, 326 274 
+             L 278 250 
+             L 304 228 
+             C 342 248, 368 252, 368 224 Z" fill="url(#innerFold)" />
+
+    
+    <path d="M 118 265 
+             C 118 202, 168 178, 228 212 
+             C 265 233, 295 256, 332 262 
+             C 356 266, 368 252, 368 224 
+             L 398 242 
+             C 398 308, 348 332, 286 298 
+             C 248 277, 218 254, 182 248 
+             C 158 244, 148 258, 148 284 Z" fill="url(#mainRibbon)" />
+
+    
+    <path d="M 122 255 
+             C 126 205, 170 184, 226 215 
+             C 258 233, 286 252, 318 260 
+             C 284 264, 252 248, 220 230 
+             C 172 204, 134 218, 122 255 Z" fill="url(#glassHighlight)" />
+  </g>
+</g></svg>
