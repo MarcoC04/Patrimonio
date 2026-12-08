@@ -267,6 +267,130 @@ export function buildTransferRules(
   }));
 }
 
+/**
+ * Secondo gruppo di regole iniziali, aggiunto una sola volta anche ai fogli che avevano già il
+ * primo (`_meta default_rules_v2_seeded`). Parte da 2000: le regole del primo gruppo (da 1000) e
+ * quelle dell'utente vincono sempre, quindi qui valgono solo parole che nessuna altra riconosce.
+ */
+export const EXTRA_RULE_PRIORITY_START = 2000;
+
+/**
+ * Voci che devono battere una regola del primo gruppo: "coop voce" (operatore telefonico) contiene
+ * "coop", che il primo gruppo manda in Alimentari. Stanno sotto 950 (giroconti) e sopra alle
+ * regole create dall'utente, che partono da 1.
+ */
+export const EXTRA_EARLY_PRIORITY_START = 900;
+
+interface ExtraSeed extends Seed {
+  /** Priorità prima delle regole del primo gruppo, per battere una regola più generica. */
+  early?: boolean;
+}
+
+const EXTRA_SEEDS: readonly ExtraSeed[] = [
+  { category: 'Abbonamenti', kind: 'expense', patterns: ['coop voce'], early: true },
+  // Incassi di venditori online, contati come reddito. Una spesa con "ebay" resta Shopping:
+  // le regole si scelgono in base al segno dell'importo.
+  { category: 'Stipendio', kind: 'income', patterns: ['stripe', 'ebay'] },
+  {
+    category: 'Abbonamenti',
+    kind: 'expense',
+    patterns: [
+      'shopify',
+      'claude',
+      'google',
+      'gemini',
+      'coopvoce',
+      'verymobile',
+      'very mobile',
+      'eldorado',
+      'g2a',
+    ],
+  },
+  // "facebk" è come molte banche abbreviano il nome nelle spese pubblicitarie.
+  { category: 'Ads', kind: 'expense', patterns: ['facebook', 'facebk'] },
+  // Parola intera: "tax" non deve scattare per "taxi" o "syntax".
+  { category: 'Tasse', kind: 'expense', patterns: ['tax '] },
+];
+
+/** Categorie che il secondo gruppo richiede e che l'utente potrebbe non avere ancora. */
+const EXTRA_CATEGORIES: readonly { name: string; kind: Category['kind'] }[] = [
+  { name: 'Ads', kind: 'expense' },
+];
+
+export interface ExtraRules {
+  categories: Category[];
+  rules: CategorizationRule[];
+}
+
+/**
+ * Categorie e regole del secondo gruppo. Si creano solo le categorie mancanti (stesso nome e
+ * tipo, senza badare a maiuscole) e si saltano le regole il cui testo esiste già per lo stesso
+ * tipo di movimento: niente doppioni e nessuna modifica a ciò che l'utente ha già.
+ */
+export function buildExtraRules(
+  categories: readonly Category[],
+  existingRules: readonly CategorizationRule[],
+  now: Date = new Date(),
+  newId: () => string = () => uuidv7(now.getTime()),
+): ExtraRules {
+  const timestamp = now.toISOString();
+  const sameName = (c: Category, name: string, kind: Category['kind']) =>
+    c.kind === kind && normalizeDescription(c.name) === normalizeDescription(name);
+
+  const created: Category[] = EXTRA_CATEGORIES.filter(
+    ({ name, kind }) => !categories.some((c) => sameName(c, name, kind)),
+  ).map(({ name, kind }) => ({
+    id: newId(),
+    created_at: timestamp,
+    updated_at: timestamp,
+    deleted: false,
+    name,
+    parent_id: null,
+    kind,
+    color: '',
+    icon: '',
+  }));
+  const all = [...categories, ...created];
+
+  const kindOf = new Map(all.map((c) => [c.id, c.kind] as const));
+  // Le regole a parola intera sono salvate come `\bparola\b`: per il confronto si toglie la cornice.
+  const plain = (pattern: string) => normalizeDescription(pattern.replace(/^\\b(.*)\\b$/, '$1'));
+  const taken = new Set(
+    existingRules.map((r) => `${kindOf.get(r.category_id)}|${plain(r.pattern)}`),
+  );
+
+  const rules: CategorizationRule[] = [];
+  let priority = EXTRA_RULE_PRIORITY_START;
+  let earlyPriority = EXTRA_EARLY_PRIORITY_START;
+  for (const seed of EXTRA_SEEDS) {
+    const category = all.find((c) => sameName(c, seed.category, seed.kind));
+    for (const pattern of seed.patterns) {
+      const key = `${seed.kind}|${normalizeDescription(pattern)}`;
+      const current = seed.early ? earlyPriority++ : priority++;
+      if (!category || taken.has(key)) continue;
+      taken.add(key);
+      rules.push({
+        id: newId(),
+        created_at: timestamp,
+        updated_at: timestamp,
+        deleted: false,
+        priority: current,
+        field: 'description',
+        match_type: pattern.endsWith(' ') ? 'regex' : 'contains',
+        pattern: pattern.endsWith(' ') ? `\\b${pattern.trim()}\\b` : pattern,
+        category_id: category.id,
+        account_id: null,
+        amount_min_minor: null,
+        amount_max_minor: null,
+        source: 'default',
+        hit_count: 0,
+        is_enabled: true,
+      });
+    }
+  }
+  return { categories: created, rules };
+}
+
 /** Priorità di partenza delle regole iniziali: sopra a qualunque regola creata dall'utente. */
 export const DEFAULT_RULE_PRIORITY_START = 1000;
 

@@ -2,7 +2,7 @@ import { applyChanges } from '../data/dataset';
 import type { ChangeSet, Dataset, Repository } from '../data/repository';
 import { MIN_SCRIPT_VERSION, ScriptError, type ScriptClient } from '../data/scriptClient';
 import { buildDefaultCategories } from '../domain/defaultCategories';
-import { buildDefaultRules, buildTransferRules } from '../domain/defaultRules';
+import { buildDefaultRules, buildExtraRules, buildTransferRules } from '../domain/defaultRules';
 import { strings } from '../ui/strings';
 
 /**
@@ -46,7 +46,9 @@ export async function loadAll(
   const seedRules = data.meta['default_rules_seeded'] !== '1';
   // Regole dei giroconti: aggiunte una volta sola anche a chi aveva già le altre regole iniziali.
   const seedTransfers = data.meta['default_transfer_rules_seeded'] !== '1';
-  if (!seedCategories && !seedRules && !seedTransfers) return data;
+  // Secondo gruppo di regole (con la categoria Ads): aggiunto una volta sola anche ai fogli già in uso.
+  const seedExtra = data.meta['default_rules_v2_seeded'] !== '1';
+  if (!seedCategories && !seedRules && !seedTransfers && !seedExtra) return data;
 
   const changes: ChangeSet = { meta: {} };
   const meta: Record<string, string> = {};
@@ -70,6 +72,20 @@ export async function loadAll(
     if (transfers.length > 0) {
       const planned = changes.categorizationRules?.insert ?? [];
       changes.categorizationRules = { insert: [...planned, ...transfers] };
+    }
+  }
+  if (seedExtra) {
+    meta['default_rules_v2_seeded'] = '1';
+    const planned = changes.categorizationRules?.insert ?? [];
+    const extra = buildExtraRules(categories, [...data.categorizationRules, ...planned], now);
+    if (extra.categories.length > 0) {
+      changes.categories = {
+        ...changes.categories,
+        insert: [...(changes.categories?.insert ?? []), ...extra.categories],
+      };
+    }
+    if (extra.rules.length > 0) {
+      changes.categorizationRules = { insert: [...planned, ...extra.rules] };
     }
   }
   changes.meta = meta;

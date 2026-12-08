@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CategorizationRule } from '../data/schema';
 import {
   findRule,
+  learnableText,
   learnRule,
   matchesRule,
   registerHit,
@@ -263,5 +264,23 @@ describe('registerHit', () => {
     const updated = registerHit(rule({ hit_count: 4 }), new Date('2026-03-20T10:00:00.000Z'));
     expect(updated.hit_count).toBe(5);
     expect(updated.updated_at).toBe('2026-03-20T10:00:00.000Z');
+  });
+});
+
+describe('learnableText', () => {
+  it('usa le parole distintive quando ci sono', () => {
+    expect(learnableText('Pagamento da Marco Rossi')).toBe('marco rossi');
+  });
+
+  it('senza parole distintive propone il testo completo, così "Ricorda" resta disponibile', () => {
+    // Solo parole di rumore, sigle e numeri: suggestPattern non ha nulla da proporre.
+    expect(suggestPattern('SDD 1234')).toBeNull();
+    expect(learnableText('SDD 1234')).toBe('SDD 1234');
+    expect(learnableText('  Pagamento POS ')).toBe('Pagamento POS');
+  });
+
+  it('con una descrizione vuota o senza lettere né cifre non c’è nulla da ricordare', () => {
+    expect(learnableText('')).toBeNull();
+    expect(learnableText('  ** ')).toBeNull();
   });
 });

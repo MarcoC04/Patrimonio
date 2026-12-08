@@ -90,7 +90,8 @@ describe('loadAll', () => {
       },
     });
     const data = await loadAll(client, new ScriptRepository(client));
-    expect(data.categories.map((c) => c.name)).toEqual(['Mia categoria']);
+    // Le categorie predefinite non si aggiungono; solo "Ads", richiesta dal secondo gruppo di regole.
+    expect(data.categories.map((c) => c.name)).toEqual(['Mia categoria', 'Ads']);
     expect(data.meta['defaults_seeded']).toBe('1');
   });
 
@@ -128,8 +129,28 @@ describe('loadAll', () => {
     });
     const data = await loadAll(client, new ScriptRepository(client));
     expect(data.categorizationRules.length).toBeGreaterThan(0);
-    // Solo regole per la categoria che esiste (le altre sono saltate)
-    expect(data.categorizationRules.every((r) => r.category_id === 'c1')).toBe(true);
+    // Solo regole per le categorie che esistono (le altre sono saltate): la sua e "Ads".
+    const ads = data.categories.find((c) => c.name === 'Ads');
+    expect(ads).toBeDefined();
+    expect(
+      data.categorizationRules.every((r) => r.category_id === 'c1' || r.category_id === ads?.id),
+    ).toBe(true);
+    expect(data.categorizationRules.some((r) => r.category_id === 'c1')).toBe(true);
+  });
+
+  it('chi usa già l’app riceve una sola volta il secondo gruppo di regole, senza doppioni', async () => {
+    const { client, repo } = setup();
+    await repo.init();
+    await repo.load();
+    const first = await loadAll(client, new ScriptRepository(client));
+    expect(first.meta['default_rules_v2_seeded']).toBe('1');
+    const count = first.categorizationRules.length;
+    expect(first.categories.filter((c) => c.name === 'Ads')).toHaveLength(1);
+    expect(first.categorizationRules.filter((r) => r.pattern === 'stripe')).toHaveLength(1);
+
+    const second = await loadAll(client, new ScriptRepository(client));
+    expect(second.categorizationRules).toHaveLength(count);
+    expect(second.categories.filter((c) => c.name === 'Ads')).toHaveLength(1);
   });
 
   it('un avvio costa poche richieste: ping + lettura (+ seme solo la prima volta)', async () => {

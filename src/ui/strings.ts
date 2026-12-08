@@ -601,6 +601,8 @@ export const strings = {
     investmentNote: 'Registrato negli Investimenti e come giroconto dal conto.',
     learn: 'Ricorda per i prossimi estratti',
     learnPattern: 'Se la descrizione contiene',
+    learnFullText:
+      'La descrizione non ha parole distintive: la regola usa il testo completo. Accorcialo se cambia da un estratto all’altro.',
     badges: {
       duplicate: 'Già importato',
       not_completed: 'Non completato',

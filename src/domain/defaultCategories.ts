@@ -13,6 +13,7 @@ export const DEFAULT_CATEGORIES: readonly { name: string; kind: Category['kind']
   { name: 'Shopping', kind: 'expense' },
   { name: 'Abbonamenti', kind: 'expense' },
   { name: 'Tasse', kind: 'expense' },
+  { name: 'Ads', kind: 'expense' },
   { name: 'Altro', kind: 'expense' },
   { name: 'Stipendio', kind: 'income' },
   { name: 'Interessi e dividendi', kind: 'income' },

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Category } from '../../data/schema';
 import { formatPlain, parseMoney } from '../../domain/money';
-import { suggestPattern } from '../../domain/rules';
+import { learnableText, suggestPattern } from '../../domain/rules';
 import type { PlannedRow } from '../../import/plan';
 import { signedMoney } from '../../ui/format';
 import { inputClass } from '../../ui/styles';
@@ -34,6 +34,8 @@ export function ImportRowEditor({ row, categories, problems, onChange }: Props) 
   const transferCategory = categories.find((c) => c.kind === 'transfer');
   const canLearn = !row.trade && row.categoryId !== null && row.ruleId === null;
   const suggestion = suggestPattern(row.description);
+  // Anche senza parole distintive "Ricorda" resta disponibile, con il testo completo.
+  const learnText = learnableText(row.description);
 
   return (
     <li
@@ -175,14 +177,14 @@ export function ImportRowEditor({ row, categories, problems, onChange }: Props) 
         </div>
       )}
 
-      {canLearn && (suggestion !== null || row.learnPattern !== null) && (
+      {canLearn && (learnText !== null || row.learnPattern !== null) && (
         <div className="mt-2">
           <label className="flex min-h-11 items-center gap-2 text-sm">
             <input
               type="checkbox"
               checked={row.learnPattern !== null}
               onChange={(e) =>
-                onChange({ learnPattern: e.target.checked ? (suggestion ?? '') : null })
+                onChange({ learnPattern: e.target.checked ? (learnText ?? '') : null })
               }
               className="size-5 accent-[var(--color-accent)]"
             />
@@ -200,6 +202,7 @@ export function ImportRowEditor({ row, categories, problems, onChange }: Props) 
                 className={inputClass}
                 autoComplete="off"
               />
+              {suggestion === null && <p className="mt-1 text-xs text-muted">{t.learnFullText}</p>}
             </div>
           )}
         </div>

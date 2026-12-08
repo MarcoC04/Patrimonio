@@ -122,6 +122,18 @@ export function suggestPattern(description: string): string | null {
   return words.length === 0 ? null : words.slice(0, 2).join(' ');
 }
 
+/**
+ * Testo da proporre per "Ricorda": quello di `suggestPattern`; se la descrizione non ha parole
+ * distintive (es. "SDD 1234", "Pagamento POS") il testo completo, che l'utente può accorciare.
+ * Null solo se la descrizione è vuota: allora non c'è nulla da ricordare.
+ */
+export function learnableText(description: string): string | null {
+  const suggested = suggestPattern(description);
+  if (suggested !== null) return suggested;
+  const text = description.trim();
+  return normalizeDescription(text) === '' ? null : text;
+}
+
 export type LearnIssue = 'pattern' | 'category';
 
 export interface LearnInput {
