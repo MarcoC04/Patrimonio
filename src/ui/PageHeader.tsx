@@ -8,12 +8,14 @@ interface PageHeaderProps {
   /** Icona della sezione (la stessa della navigazione). */
   icon: NavKey;
   title: string;
+  /** Mostra la campanella delle notifiche: solo nelle sezioni dove serve (Dashboard e Movimenti). */
+  showBell?: boolean;
   /** Elemento a destra (di solito la data); se manca si mostra la data di oggi. */
   right?: ReactNode;
 }
 
-/** Intestazione di pagina: icona e titolo a sinistra; a destra, sulla stessa riga, la data di oggi e la campanella. */
-export function PageHeader({ icon, title, right }: PageHeaderProps) {
+/** Intestazione di pagina: icona e titolo a sinistra; a destra, sulla stessa riga, la data di oggi e (dove serve) la campanella. */
+export function PageHeader({ icon, title, showBell = false, right }: PageHeaderProps) {
   return (
     <header className="mb-5 flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
@@ -28,7 +30,7 @@ export function PageHeader({ icon, title, right }: PageHeaderProps) {
             {todayLongIt()}
           </p>
         )}
-        <NotificationBell />
+        {showBell && <NotificationBell />}
       </div>
     </header>
   );

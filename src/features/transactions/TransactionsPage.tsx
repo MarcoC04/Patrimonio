@@ -27,7 +27,6 @@ import { FilterMenu } from '../filters/FilterMenu';
 import { useFilters } from '../filters/FiltersProvider';
 import { BulkCategorize } from './BulkCategorize';
 import { TransferPairs } from './TransferPairs';
-import { MovementFilters } from './MovementFilters';
 import { MovementForm } from './MovementForm';
 
 const PAGE_SIZE = 100;
@@ -173,11 +172,13 @@ function TransactionsView({ data }: { data: Dataset }) {
         </p>
       )}
 
-      <FilterMenu accounts={data.accounts} />
-      <MovementFilters
-        categoryIds={categoryIds}
-        categories={data.categories}
-        onChange={setCategoryIds}
+      <FilterMenu
+        accounts={data.accounts}
+        categoryFilter={{
+          categories: data.categories,
+          selected: categoryIds,
+          onChange: setCategoryIds,
+        }}
       />
       <Summary transactions={filtered} />
 
@@ -271,7 +272,7 @@ function TransactionsView({ data }: { data: Dataset }) {
 export function TransactionsPage() {
   return (
     <>
-      <PageHeader icon="transactions" title={strings.transactions.title} />
+      <PageHeader icon="transactions" showBell title={strings.transactions.title} />
       <DataGate title={strings.transactions.title}>
         {(data) => <TransactionsView data={data} />}
       </DataGate>

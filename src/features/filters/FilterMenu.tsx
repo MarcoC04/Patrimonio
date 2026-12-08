@@ -1,10 +1,11 @@
-import type { Account } from '../../data/schema';
+import type { Account, Category } from '../../data/schema';
 import { formatDateIt } from '../../domain/dates';
 import { PERIOD_PRESETS, type PeriodFilter, type PeriodPreset } from '../../domain/period';
 import { ActionIcon } from '../../ui/icons';
 import { Popover } from '../../ui/Popover';
 import { inputClass, secondaryButtonClass, segmentClass } from '../../ui/styles';
 import { strings } from '../../ui/strings';
+import { MovementFilters } from '../transactions/MovementFilters';
 import { useFilters } from './FiltersProvider';
 
 const t = strings.filters;
@@ -23,8 +24,28 @@ function periodLabel(period: PeriodFilter): string {
  * il pannello si apre sotto il pulsante. Accanto resta scritto in parole cosa è selezionato, così
  * lo stato dei filtri si legge anche a menu chiuso.
  */
-export function FilterMenu({ accounts }: { accounts?: readonly Account[] }) {
-  const { period, accountIds, setPeriod, setAccountIds, reset, isFiltered } = useFilters();
+export function FilterMenu({
+  accounts,
+  categoryFilter,
+}: {
+  accounts?: readonly Account[];
+  /** Filtro per categoria (solo Movimenti): le scelte stanno nella pagina, non sono condivise. */
+  categoryFilter?: {
+    categories: readonly Category[];
+    selected: readonly string[];
+    onChange: (categoryIds: readonly string[]) => void;
+  };
+}) {
+  const {
+    period,
+    accountIds,
+    setPeriod,
+    setAccountIds,
+    reset,
+    isFiltered: sharedFiltered,
+  } = useFilters();
+  const categoriesSelected = categoryFilter?.selected.length ?? 0;
+  const isFiltered = sharedFiltered || categoriesSelected > 0;
   const visible = (accounts ?? []).filter((a) => !a.is_archived || accountIds.includes(a.id));
   const showAccounts = visible.length > 0;
 
@@ -37,6 +58,9 @@ export function FilterMenu({ accounts }: { accounts?: readonly Account[] }) {
     periodLabel(period),
     ...(showAccounts
       ? [accountIds.length === 0 ? t.allAccounts : t.accountsCount(accountIds.length)]
+      : []),
+    ...(categoriesSelected > 0
+      ? [strings.transactions.filters.selectedCategories(categoriesSelected)]
       : []),
   ].join(' · ');
 
@@ -146,8 +170,28 @@ export function FilterMenu({ accounts }: { accounts?: readonly Account[] }) {
               </div>
             )}
 
+            {categoryFilter && (
+              <div>
+                <h2 className="mb-2 text-sm font-semibold">
+                  {strings.transactions.filters.categories}
+                </h2>
+                <MovementFilters
+                  categoryIds={categoryFilter.selected}
+                  categories={categoryFilter.categories}
+                  onChange={categoryFilter.onChange}
+                />
+              </div>
+            )}
+
             {isFiltered && (
-              <button type="button" className={secondaryButtonClass} onClick={reset}>
+              <button
+                type="button"
+                className={secondaryButtonClass}
+                onClick={() => {
+                  reset();
+                  categoryFilter?.onChange([]);
+                }}
+              >
                 {t.reset}
               </button>
             )}
