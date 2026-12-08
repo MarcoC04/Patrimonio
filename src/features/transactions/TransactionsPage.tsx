@@ -24,7 +24,7 @@ import { PageHeader } from '../../ui/PageHeader';
 import { userMessage } from '../../ui/errors';
 import { signedMoney } from '../../ui/format';
 import { ActionIcon } from '../../ui/icons';
-import { Avatar } from '../../ui/Avatar';
+import { Avatar, MerchantAvatar } from '../../ui/Avatar';
 import {
   alertClass,
   buttonClass,
@@ -398,10 +398,18 @@ function TransactionsView({
                   const name = tx.description || detail;
                   const body = (
                     <>
-                      <Avatar
-                        label={name}
-                        color={categoryColorOf(tx.category_id, data.categories, isTransfer)}
-                      />
+                      {/* I giroconti restano con l'iniziale: la banca nel testo non è un negozio */}
+                      {isTransfer ? (
+                        <Avatar
+                          label={name}
+                          color={categoryColorOf(tx.category_id, data.categories, true)}
+                        />
+                      ) : (
+                        <MerchantAvatar
+                          label={name}
+                          color={categoryColorOf(tx.category_id, data.categories, false)}
+                        />
+                      )}
                       <div className="min-w-0">
                         <p className="truncate font-medium">{name}</p>
                         <p className="truncate text-xs text-muted">
