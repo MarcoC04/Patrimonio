@@ -4,6 +4,7 @@ import { totalsMinor } from './ledger';
 import {
   createMovement,
   createTransfer,
+  oneSidedGroups,
   updateMovement,
   type MovementInput,
   type MovementContext,
@@ -303,6 +304,45 @@ describe('updateMovement', () => {
     });
   });
 
+  it('rende un movimento un giroconto a un lato: categoria Trasferimento, nuovo gruppo, saldo invariato', () => {
+    const result = updateMovement(existing(), input({ asTransfer: true }), ctx, NOW, () => 'g-new');
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toMatchObject({
+      id: 'tx-1',
+      category_id: 'giro',
+      transfer_group_id: 'g-new',
+      amount_minor: -1234,
+    });
+  });
+
+  it('un giroconto a un lato si può modificare e riportare a una categoria normale', () => {
+    const oneSided = { ...existing(), category_id: 'giro', transfer_group_id: 'g1' };
+    const withSets = { ...ctx, oneSidedTransfers: new Set(['g1']) };
+    // Resta giroconto: il gruppo non cambia.
+    const kept = updateMovement(oneSided, input({ asTransfer: true }), withSets, NOW, () => 'x');
+    expect(kept.ok && kept.value.transfer_group_id).toBe('g1');
+    // Torna una spesa normale.
+    const back = updateMovement(oneSided, input({ categoryId: 'cibo' }), withSets, NOW);
+    expect(back.ok).toBe(true);
+    if (!back.ok) return;
+    expect(back.value).toMatchObject({ category_id: 'cibo', transfer_group_id: null });
+  });
+
+  it('senza la categoria Trasferimento il giroconto non si crea', () => {
+    const noTransfer = { ...ctx, categories: ctx.categories.filter((c) => c.kind !== 'transfer') };
+    expect(updateMovement(existing(), input({ asTransfer: true }), noTransfer, NOW)).toEqual({
+      ok: false,
+      issues: ['transfer_category'],
+    });
+  });
+
+  it('un giroconto a un lato non conta nei totali di spese ed entrate', () => {
+    const result = updateMovement(existing(), input({ asTransfer: true }), ctx, NOW, () => 'g');
+    if (!result.ok) throw new Error('movimento di prova non valido');
+    expect(totalsMinor([result.value])).toMatchObject({ incomeMinor: 0, expenseMinor: 0 });
+  });
+
   it('applica le stesse validazioni della creazione', () => {
     expect(updateMovement(existing(), input({ amountText: '0' }), ctx, NOW)).toEqual({
       ok: false,
@@ -399,5 +439,36 @@ describe('createTransfer', () => {
     expect(
       createTransfer({ ...transferInput, fromAccountId: 'USD', toAccountId: 'USD2' }, ctx, NOW),
     ).toEqual({ ok: false, issues: ['fx_rate'] });
+  });
+});
+
+describe('oneSidedGroups', () => {
+  const t = (id: string, group: string | null): Transaction => ({
+    ...common,
+    id,
+    account_id: 'A',
+    date: '2026-03-01',
+    description: '',
+    raw_description: '',
+    amount_minor: -100,
+    currency: 'EUR',
+    fx_rate: '1',
+    amount_base_minor: -100,
+    category_id: null,
+    transfer_group_id: group,
+    recurring_rule_id: null,
+    import_batch_id: null,
+    dedupe_hash: null,
+    notes: '',
+  });
+
+  it('conta solo i gruppi con un unico movimento', () => {
+    const groups = oneSidedGroups([
+      t('1', 'solo'),
+      t('2', 'coppia'),
+      t('3', 'coppia'),
+      t('4', null),
+    ]);
+    expect([...groups]).toEqual(['solo']);
   });
 });

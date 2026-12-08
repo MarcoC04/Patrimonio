@@ -2,7 +2,12 @@ import { useMemo, useState } from 'react';
 import { useData } from '../../app/DataProvider';
 import type { Dataset } from '../../data/repository';
 import { formatDateIt } from '../../domain/dates';
-import { applyProposals, proposeCategories, type Proposal } from '../../domain/recategorize';
+import {
+  applyProposals,
+  needsCategory,
+  proposeCategories,
+  type Proposal,
+} from '../../domain/recategorize';
 import { userMessage } from '../../ui/errors';
 import { signedMoney } from '../../ui/format';
 import { alertClass, buttonClass, secondaryButtonClass } from '../../ui/styles';
@@ -28,9 +33,7 @@ export function BulkCategorize({ data }: { data: Dataset }) {
     () => proposeCategories(data.transactions, data.categories, data.categorizationRules),
     [data.transactions, data.categories, data.categorizationRules],
   );
-  const uncategorized = data.transactions.filter(
-    (tx) => tx.category_id === null && tx.transfer_group_id === null,
-  ).length;
+  const candidates = data.transactions.filter((tx) => needsCategory(tx, data.categories)).length;
 
   const groups = useMemo(() => {
     const byCategory = new Map<string, Proposal[]>();
@@ -94,7 +97,7 @@ export function BulkCategorize({ data }: { data: Dataset }) {
             {done}
           </p>
         )}
-        <p className="mb-3 text-sm">{t.found(proposals.length, uncategorized)}</p>
+        <p className="mb-3 text-sm">{t.found(proposals.length, candidates)}</p>
         <button
           type="button"
           className={buttonClass}

@@ -1,18 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useData } from '../../app/DataProvider';
-import type { Dataset } from '../../data/repository';
+import type { ChangeSet, Dataset } from '../../data/repository';
 import type { Transaction } from '../../data/schema';
 import { isIsoDate, todayIso } from '../../domain/dates';
 import { BASE_CURRENCY, formatPlain, minorExponentOr } from '../../domain/money';
 import {
   createMovement,
   createTransfer,
+  oneSidedGroups,
   updateMovement,
   type MovementInput,
   type MovementIssue,
   type MovementKind,
 } from '../../domain/movements';
+import { similarTo, withCategory } from '../../domain/recategorize';
+import { learnableText, learnRule } from '../../domain/rules';
+import { uuidv7 } from '../../domain/uuid7';
 import { userMessage } from '../../ui/errors';
 import { Field } from '../../ui/Field';
 import { FormIssues } from '../../ui/FormIssues';
@@ -21,6 +25,9 @@ import { strings } from '../../ui/strings';
 import { categoryPath, sortedCategories } from '../categories/labels';
 
 type FormKind = MovementKind | 'transfer';
+
+/** Valore del menu per "Giroconto tra i miei conti" (non è una categoria di spesa o entrata). */
+const TRANSFER_VALUE = '__transfer__';
 
 interface Props {
   data: Dataset;
@@ -44,7 +51,15 @@ export function MovementForm({ data, editing, onDone }: Props) {
   const [date, setDate] = useState(editing?.date ?? todayIso());
   const [accountId, setAccountId] = useState(editing?.account_id ?? accounts[0]?.id ?? '');
   const [toAccountId, setToAccountId] = useState(accounts[1]?.id ?? '');
-  const [categoryId, setCategoryId] = useState(editing?.category_id ?? '');
+  const initialCategory = editing
+    ? editing.transfer_group_id !== null
+      ? TRANSFER_VALUE
+      : (editing.category_id ?? '')
+    : '';
+  const [categoryId, setCategoryId] = useState(initialCategory);
+  // "Ricorda e applica ai simili": solo modificando un movimento e cambiandone la categoria.
+  const [learn, setLearn] = useState(false);
+  const [learnPattern, setLearnPattern] = useState('');
   const [description, setDescription] = useState(editing?.description ?? '');
   const [notes, setNotes] = useState(editing?.notes ?? '');
   const [issues, setIssues] = useState<MovementIssue[]>([]);
@@ -56,7 +71,29 @@ export function MovementForm({ data, editing, onDone }: Props) {
     formRef.current?.scrollIntoView({ block: 'start' });
   }, []);
 
-  const ctx = { accounts: data.accounts, categories: data.categories };
+  const ctx = {
+    accounts: data.accounts,
+    categories: data.categories,
+    oneSidedTransfers: oneSidedGroups(data.transactions),
+  };
+  const transferCategory = data.categories.find((c) => c.kind === 'transfer');
+  const chosenCategory =
+    categoryId === TRANSFER_VALUE
+      ? transferCategory
+      : data.categories.find((c) => c.id === categoryId);
+  const categoryChanged = editing !== null && categoryId !== initialCategory && chosenCategory;
+  const showLearn = Boolean(categoryChanged) && learnableText(description) !== null;
+
+  // Quanti altri movimenti (senza categoria o in "Altro") la regola riconoscerebbe.
+  const similarCount = useMemo(() => {
+    if (!learn || !editing || !chosenCategory || learnPattern.trim() === '') return 0;
+    const draft = learnRule(
+      { pattern: learnPattern, categoryId: chosenCategory.id, accountId: null },
+      [],
+    );
+    if (!draft.ok || draft.value.kind !== 'insert') return 0;
+    return similarTo(draft.value.rule, data.transactions, data.categories, editing.id).length;
+  }, [learn, learnPattern, editing, chosenCategory, data.transactions, data.categories]);
   const categoryOptions = kind === 'transfer' ? [] : sortedCategories(data.categories, kind);
 
   const selectedAccount = data.accounts.find((a) => a.id === accountId);
@@ -98,7 +135,8 @@ export function MovementForm({ data, editing, onDone }: Props) {
           amountText,
           date,
           accountId,
-          categoryId: categoryId === '' ? null : categoryId,
+          categoryId: categoryId === '' || categoryId === TRANSFER_VALUE ? null : categoryId,
+          asTransfer: categoryId === TRANSFER_VALUE,
           description,
           notes,
           fxRate,
@@ -114,7 +152,41 @@ export function MovementForm({ data, editing, onDone }: Props) {
       }
 
       setIssues([]);
-      await save({ transactions: isUpdate ? { update: toSave } : { insert: toSave } });
+      const changes: ChangeSet = {
+        transactions: isUpdate ? { update: toSave } : { insert: toSave },
+      };
+      // Ricorda la scelta e la applica ai movimenti simili: tutto nello stesso salvataggio.
+      if (isUpdate && editing && learn && chosenCategory && learnPattern.trim() !== '') {
+        const now = new Date();
+        const learned = learnRule(
+          { pattern: learnPattern, categoryId: chosenCategory.id, accountId: null },
+          data.categorizationRules,
+          now,
+        );
+        if (learned.ok && learned.value.kind !== 'none') {
+          changes.categorizationRules =
+            learned.value.kind === 'insert'
+              ? { insert: [learned.value.rule] }
+              : { update: [learned.value.rule] };
+        }
+        const draft = learnRule(
+          { pattern: learnPattern, categoryId: chosenCategory.id, accountId: null },
+          [],
+          now,
+        );
+        if (draft.ok && draft.value.kind === 'insert') {
+          const similar = similarTo(
+            draft.value.rule,
+            data.transactions,
+            data.categories,
+            editing.id,
+          ).map((tx) =>
+            withCategory(tx, chosenCategory, now.toISOString(), () => uuidv7(now.getTime())),
+          );
+          changes.transactions = { update: [...toSave, ...similar] };
+        }
+      }
+      await save(changes);
       onDone();
     } catch (e) {
       setError(userMessage(e));
@@ -260,10 +332,18 @@ export function MovementForm({ data, editing, onDone }: Props) {
           <select
             id="movement-category"
             value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
+            onChange={(e) => {
+              setCategoryId(e.target.value);
+              // Corretta la categoria, "Ricorda" parte attivo (come nell'import): si può togliere.
+              setLearn(e.target.value !== initialCategory && e.target.value !== '');
+              setLearnPattern(learnableText(description) ?? '');
+            }}
             className={inputClass}
           >
             <option value="">{strings.transactions.toCategorize}</option>
+            {transferCategory && (
+              <option value={TRANSFER_VALUE}>{strings.transactions.transferOption}</option>
+            )}
             {categoryOptions.map((category) => (
               <option key={category.id} value={category.id}>
                 {categoryPath(category, data.categories)}
@@ -271,6 +351,36 @@ export function MovementForm({ data, editing, onDone }: Props) {
             ))}
           </select>
         </Field>
+      )}
+
+      {kind !== 'transfer' && showLearn && (
+        <div className="mb-3 rounded-lg border border-line p-3">
+          <label className="flex min-h-11 items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              checked={learn}
+              onChange={(e) => setLearn(e.target.checked)}
+              className="size-5 accent-[var(--color-accent)]"
+            />
+            {strings.transactions.similar.label}
+          </label>
+          {learn && (
+            <>
+              <Field label={strings.transactions.similar.pattern} htmlFor="movement-pattern">
+                <input
+                  id="movement-pattern"
+                  value={learnPattern}
+                  onChange={(e) => setLearnPattern(e.target.value)}
+                  className={inputClass}
+                  autoComplete="off"
+                />
+              </Field>
+              <p role="status" className="text-sm text-muted">
+                {strings.transactions.similar.count(similarCount)}
+              </p>
+            </>
+          )}
+        </div>
       )}
 
       <Field label={strings.transactions.description} htmlFor="movement-description">

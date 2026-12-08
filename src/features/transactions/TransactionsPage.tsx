@@ -3,6 +3,7 @@ import { useData } from '../../app/DataProvider';
 import { softDelete, type Dataset } from '../../data/repository';
 import type { Transaction } from '../../data/schema';
 import { formatDateIt } from '../../domain/dates';
+import { oneSidedGroups } from '../../domain/movements';
 import {
   filterTransactions,
   sortNewestFirst,
@@ -71,6 +72,11 @@ function TransactionsView({ data }: { data: Dataset }) {
     for (const tx of data.transactions) {
       if (tx.transfer_group_id === null || labels.has(tx.transfer_group_id)) continue;
       const sides = data.transactions.filter((t) => t.transfer_group_id === tx.transfer_group_id);
+      // Un solo lato (come all'import): non c'è un conto di arrivo o di partenza da mostrare.
+      if (sides.length === 1) {
+        labels.set(tx.transfer_group_id, strings.transactions.transferOneSided);
+        continue;
+      }
       const from = sides.find((t) => t.amount_minor < 0);
       const to = sides.find((t) => t.amount_minor > 0);
       labels.set(
@@ -83,6 +89,9 @@ function TransactionsView({ data }: { data: Dataset }) {
     }
     return labels;
   }, [data.transactions, accountNames]);
+
+  // I giroconti a un lato (import o "Giroconto tra i miei conti") si possono modificare.
+  const oneSided = useMemo(() => oneSidedGroups(data.transactions), [data.transactions]);
 
   // Periodo e conti sono condivisi con la dashboard; le categorie valgono solo qui.
   // Con "Max" non c'è nemmeno il limite finale: si vedono anche i movimenti con data futura.
@@ -166,6 +175,7 @@ function TransactionsView({ data }: { data: Dataset }) {
           <ul>
             {shown.map((tx) => {
               const isTransfer = tx.transfer_group_id !== null;
+              const canEdit = !isTransfer || oneSided.has(tx.transfer_group_id ?? '');
               const category = data.categories.find((c) => c.id === tx.category_id);
               const detail = isTransfer
                 ? (transferLabels.get(tx.transfer_group_id ?? '') ?? '')
@@ -186,7 +196,7 @@ function TransactionsView({ data }: { data: Dataset }) {
                     <p className="truncate text-xs text-muted">
                       {formatDateIt(tx.date)} · {accountNames.get(tx.account_id) ?? '?'} · {detail}
                     </p>
-                    {isTransfer && (
+                    {!canEdit && (
                       <p className="text-xs text-muted">{strings.transactions.transferEditHint}</p>
                     )}
                   </div>
@@ -203,7 +213,7 @@ function TransactionsView({ data }: { data: Dataset }) {
                     )}
                   </div>
                   <div className="col-span-3 flex justify-end sm:col-span-1">
-                    {!isTransfer && (
+                    {canEdit && (
                       <button
                         type="button"
                         className={iconButtonClass()}

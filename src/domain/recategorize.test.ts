@@ -1,16 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import type { CategorizationRule, Category, Transaction } from '../data/schema';
-import { applyProposals, proposeCategories } from './recategorize';
+import {
+  applyProposals,
+  needsCategory,
+  proposeCategories,
+  similarTo,
+  withCategory,
+} from './recategorize';
 
 const TS = '2026-01-02T03:04:05.000Z';
 const LATER = new Date('2026-06-01T10:00:00.000Z');
 
-const category = (id: string, kind: Category['kind']): Category => ({
+const category = (id: string, kind: Category['kind'], name: string = id): Category => ({
   id,
   created_at: TS,
   updated_at: TS,
   deleted: false,
-  name: id,
+  name,
   parent_id: null,
   kind,
   color: '',
@@ -76,11 +82,32 @@ describe('proposeCategories', () => {
     expect(result).toEqual([]);
   });
 
-  it('salta i giroconti e non applica le regole verso Trasferimento', () => {
+  it('salta i giroconti già registrati', () => {
     expect(proposeCategories([tx({ transfer_group_id: 'g1' })], categories, [rule({})])).toEqual(
       [],
     );
-    expect(proposeCategories([tx({})], categories, [rule({ category_id: 'giro' })])).toEqual([]);
+  });
+
+  it('una regola verso Trasferimento vale per entrate e uscite', () => {
+    const giro = rule({ category_id: 'giro', pattern: 'bonifico mio' });
+    const out = proposeCategories([tx({ description: 'Bonifico mio' })], categories, [giro]);
+    const inn = proposeCategories(
+      [tx({ description: 'Bonifico mio', amount_minor: 900 })],
+      categories,
+      [giro],
+    );
+    expect(out[0]?.category.id).toBe('giro');
+    expect(inn[0]?.category.id).toBe('giro');
+  });
+
+  it('riesamina anche i movimenti in "Altro", ma non quelli già nella categoria giusta', () => {
+    const cats = [...categories, category('altro', 'expense', 'Altro')];
+    const inAltro = tx({ id: 'a', category_id: 'altro' });
+    const already = tx({ id: 'b', category_id: 'spesa' });
+    const result = proposeCategories([inAltro, already], cats, [rule({})]);
+    expect(result.map((p) => p.transaction.id)).toEqual(['a']);
+    // Una regola che porta di nuovo in "Altro" non cambia nulla.
+    expect(proposeCategories([inAltro], cats, [rule({ category_id: 'altro' })])).toEqual([]);
   });
 
   it('una regola di spesa non vale per un’entrata (un rimborso non diventa spesa)', () => {
@@ -135,5 +162,67 @@ describe('applyProposals', () => {
       proposeCategories([original], categories, [rule({})]),
     ).transactions;
     expect({ ...changed, category_id: null, updated_at: TS }).toEqual(original);
+  });
+});
+
+describe('applyProposals: giroconti', () => {
+  it('con una regola verso Trasferimento il movimento diventa un giroconto a un lato', () => {
+    const giro = rule({ category_id: 'giro' });
+    const proposals = proposeCategories([tx({ id: 't1' })], categories, [giro]);
+    const [changed] = applyProposals(proposals, LATER, () => 'gruppo-1').transactions;
+    expect(changed?.category_id).toBe('giro');
+    expect(changed?.transfer_group_id).toBe('gruppo-1');
+  });
+});
+
+describe('needsCategory', () => {
+  const cats = [...categories, category('altro', 'expense', 'Altro')];
+
+  it('vale per senza categoria e per "Altro", non per giroconti, importo zero o altre categorie', () => {
+    expect(needsCategory(tx({}), cats)).toBe(true);
+    expect(needsCategory(tx({ category_id: 'altro' }), cats)).toBe(true);
+    expect(needsCategory(tx({ category_id: 'spesa' }), cats)).toBe(false);
+    expect(needsCategory(tx({ transfer_group_id: 'g' }), cats)).toBe(false);
+    expect(needsCategory(tx({ amount_minor: 0 }), cats)).toBe(false);
+  });
+});
+
+describe('similarTo', () => {
+  const cats = [...categories, category('altro', 'expense', 'Altro')];
+  const ads = rule({ id: 'ads', pattern: 'facebook', category_id: 'spesa' });
+
+  it('trova i simili senza categoria o in "Altro", escluso il movimento corretto', () => {
+    const list = [
+      tx({ id: 'edited', description: 'Facebook Ads', category_id: 'spesa' }),
+      tx({ id: 'a', description: 'FACEBOOK *123' }),
+      tx({ id: 'b', description: 'Facebook', category_id: 'altro' }),
+      tx({ id: 'c', description: 'Facebook Marketplace', category_id: 'spesa' }), // scelta dell'utente
+      tx({ id: 'd', description: 'Altro negozio' }), // non corrisponde
+      tx({ id: 'e', description: 'Facebook rimborso', amount_minor: 800 }), // entrata: segno diverso
+    ];
+    expect(similarTo(ads, list, cats, 'edited').map((t) => t.id)).toEqual(['a', 'b']);
+  });
+
+  it('con una regola di giroconto vale per entrambi i segni', () => {
+    const giro = rule({ category_id: 'giro', pattern: 'facebook' });
+    const list = [
+      tx({ id: 'a', description: 'Facebook' }),
+      tx({ id: 'b', description: 'Facebook', amount_minor: 800 }),
+    ];
+    expect(similarTo(giro, list, cats, 'x').map((t) => t.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('withCategory', () => {
+  it('assegna la categoria e conserva il gruppo di un giroconto già esistente', () => {
+    const cat = category('spesa', 'expense');
+    const changed = withCategory(
+      tx({ transfer_group_id: 'g' }),
+      cat,
+      LATER.toISOString(),
+      () => 'n',
+    );
+    expect(changed.category_id).toBe('spesa');
+    expect(changed.transfer_group_id).toBe('g');
   });
 });

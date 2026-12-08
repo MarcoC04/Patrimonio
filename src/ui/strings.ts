@@ -510,14 +510,26 @@ export const strings = {
     noAccounts: 'Crea prima un conto in Impostazioni.',
     empty: 'Nessun movimento con questi filtri.',
     transferLabel: (from: string, to: string) => `Giroconto: ${from} → ${to}`,
+    transferOption: 'Giroconto tra i miei conti',
+    transferOneSided: 'Giroconto tra i miei conti',
+    similar: {
+      label: 'Ricorda e applica ai movimenti simili',
+      pattern: 'Se la descrizione contiene',
+      count: (count: number) =>
+        count === 0
+          ? 'Nessun altro movimento senza categoria o in “Altro” corrisponde.'
+          : count === 1
+            ? 'Verrà aggiornato anche 1 altro movimento senza categoria o in “Altro”.'
+            : `Verranno aggiornati anche ${count} altri movimenti senza categoria o in “Altro”.`,
+    },
     transferEditHint: 'I giroconti non si modificano: eliminalo e creane uno nuovo.',
     confirmDelete: (description: string) =>
       description ? `Eliminare il movimento “${description}”?` : 'Eliminare il movimento?',
     confirmDeleteTransfer: 'Eliminare il giroconto? Verranno eliminati entrambi i lati.',
     bulk: {
       title: 'Categorizza in blocco',
-      found: (proposed: number, uncategorized: number) =>
-        `Le regole riconoscono ${proposed} dei ${uncategorized} movimenti senza categoria.`,
+      found: (proposed: number, candidates: number) =>
+        `Le regole riconoscono ${proposed} dei ${candidates} movimenti senza categoria o in “Altro”.`,
       hint: 'Controlla le categorie proposte: togli la spunta ai movimenti che non vuoi cambiare. Importi, date e descrizioni non vengono toccati.',
       groupCount: (selected: number, total: number) =>
         selected === total ? `${total}` : `${selected} di ${total}`,
@@ -552,6 +564,7 @@ export const strings = {
       before_opening: 'La data è precedente al saldo iniziale del conto.',
       category: 'La categoria non è adatta a questo tipo di movimento.',
       transfer: 'I giroconti non si possono modificare.',
+      transfer_category: 'Manca la categoria “Trasferimento”: creala in Impostazioni.',
       same_account: 'Scegli due conti diversi.',
     },
   },

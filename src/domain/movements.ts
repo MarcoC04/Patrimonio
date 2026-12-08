@@ -17,6 +17,7 @@ export type MovementIssue =
   | 'before_opening'
   | 'category'
   | 'transfer'
+  | 'transfer_category'
   | 'same_account';
 
 export interface MovementInput {
@@ -28,6 +29,11 @@ export interface MovementInput {
   categoryId: string | null;
   description: string;
   notes: string;
+  /**
+   * Giroconto a un lato tra i propri conti (come all'import): usa la categoria Trasferimento,
+   * muove il saldo ed è escluso da entrate e spese. `categoryId` è ignorato.
+   */
+  asTransfer?: boolean;
   /**
    * Tasso "1 EUR = fxRate unità della valuta del conto" alla data del movimento (testo decimale).
    * Obbligatorio per i conti non in EUR; ignorato per quelli in EUR.
@@ -49,6 +55,19 @@ export interface MovementContext {
   /** Conti attivi (non cancellati). */
   accounts: readonly Account[];
   categories: readonly Category[];
+  /** Gruppi di giroconto con un solo lato (vedi `oneSidedGroups`): questi si possono modificare. */
+  oneSidedTransfers?: ReadonlySet<string>;
+}
+
+/** Identificativi dei giroconti che hanno un solo movimento (quelli creati dall'import o a mano). */
+export function oneSidedGroups(transactions: readonly Transaction[]): Set<string> {
+  const counts = new Map<string, number>();
+  for (const tx of transactions) {
+    if (tx.transfer_group_id !== null) {
+      counts.set(tx.transfer_group_id, (counts.get(tx.transfer_group_id) ?? 0) + 1);
+    }
+  }
+  return new Set([...counts].filter(([, count]) => count === 1).map(([id]) => id));
 }
 
 type IdFactory = () => string;
@@ -65,6 +84,7 @@ const ISSUE_ORDER: readonly MovementIssue[] = [
   'before_opening',
   'category',
   'transfer',
+  'transfer_category',
 ];
 
 function failWith(issues: MovementIssue[]) {
@@ -160,7 +180,13 @@ function buildFields(
   const issues: MovementIssue[] = [];
   if (!isIsoDate(input.date)) issues.push('date');
   const checked = checkAccount(input.accountId, input.date, ctx, issues);
-  checkCategory(input.categoryId, input.kind, ctx, issues);
+  let categoryId = input.categoryId;
+  if (input.asTransfer) {
+    categoryId = ctx.categories.find((c) => c.kind === 'transfer')?.id ?? null;
+    if (categoryId === null) issues.push('transfer_category');
+  } else {
+    checkCategory(input.categoryId, input.kind, ctx, issues);
+  }
   if (!checked) {
     // Senza conto non si può leggere l'importo (dipende dai decimali della valuta).
     return failWith(amountLooksInvalid(input.amountText) ? [...issues, 'amount'] : issues);
@@ -182,7 +208,7 @@ function buildFields(
       amount_base_minor: toBaseMinor(signed, rate, exponent),
       currency: account.currency,
       fx_rate: rate,
-      category_id: input.categoryId,
+      category_id: categoryId,
       notes: input.notes.trim(),
     },
   };
@@ -206,7 +232,7 @@ export function createMovement(
       updated_at: timestamp,
       deleted: false,
       raw_description: '',
-      transfer_group_id: null,
+      transfer_group_id: input.asTransfer ? newId() : null,
       recurring_rule_id: null,
       import_batch_id: null,
       dedupe_hash: null,
@@ -217,18 +243,35 @@ export function createMovement(
 
 /**
  * Modifica una spesa o entrata esistente: mantiene id, creazione e origine (import, ricorrenza).
- * I giroconti non si modificano: si elimina e si ricrea (issue 'transfer').
+ * Un movimento si può rendere un giroconto a un lato (`asTransfer`) e viceversa. I giroconti a due
+ * lati non si modificano: si elimina e si ricrea (issue 'transfer'); un giroconto a un lato sì
+ * (`ctx.oneSidedTransfers`).
  */
 export function updateMovement(
   existing: Transaction,
   input: MovementInput,
   ctx: MovementContext,
   now: Date = new Date(),
+  newId: IdFactory = () => uuidv7(now.getTime()),
 ): Result<Transaction, MovementIssue> {
-  if (existing.transfer_group_id !== null) return fail<MovementIssue>(['transfer']);
+  if (
+    existing.transfer_group_id !== null &&
+    !ctx.oneSidedTransfers?.has(existing.transfer_group_id)
+  ) {
+    return fail<MovementIssue>(['transfer']);
+  }
   const fields = buildFields(input, ctx);
   if (!fields.ok) return fields;
-  return { ok: true, value: { ...existing, ...fields.value, updated_at: now.toISOString() } };
+  const groupId = input.asTransfer ? (existing.transfer_group_id ?? newId()) : null;
+  return {
+    ok: true,
+    value: {
+      ...existing,
+      ...fields.value,
+      transfer_group_id: groupId,
+      updated_at: now.toISOString(),
+    },
+  };
 }
 
 /**
