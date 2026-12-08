@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import {
   Bar,
   BarChart,
@@ -24,7 +25,7 @@ import {
 import { strings } from '../../ui/strings';
 import { categoryColors, chartColors, palette, tooltipStyle } from '../../ui/theme';
 import { DeltaBadge, Ring, StackedBar } from '../../ui/widgets';
-import type { CategoryRow } from './categoryRows';
+import { categoryLinkState, type CategoryRow } from './categoryRows';
 import type { OverviewModel } from './overviewModel';
 import { sinceLabel } from './HeroCards';
 
@@ -231,12 +232,15 @@ export function BreakdownCard({
   totalLabel,
   totalMinor,
   emptyMessage,
+  direction,
 }: {
   title: string;
   rows: readonly CategoryRow[];
   totalLabel: string;
   totalMinor: number;
   emptyMessage: string;
+  /** Spese o entrate: serve per aprire i Movimenti della categoria con lo stesso totale. */
+  direction: 'expense' | 'income';
 }) {
   return (
     <Card title={title}>
@@ -260,22 +264,26 @@ export function BreakdownCard({
           />
           <ul className="mt-3">
             {rows.map((row, index) => (
-              <li
-                key={row.key}
-                className="flex items-center justify-between gap-3 border-t border-line-soft py-2 text-sm first:border-t-0"
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="size-3 shrink-0 rounded-full"
-                    style={{ backgroundColor: rowColor(row, index) }}
-                  />
-                  <span className="truncate">{row.name}</span>
-                </span>
-                <span className="shrink-0 text-right">
-                  <strong>{formatMoney(row.amountMinor)}</strong>{' '}
-                  <span className="text-muted">{percentOf(row.amountMinor, totalMinor)}%</span>
-                </span>
+              <li key={row.key} className="border-t border-line-soft first:border-t-0">
+                <Link
+                  to="/movimenti"
+                  state={categoryLinkState(row, direction)}
+                  aria-label={strings.dashboard.categories.openMovements(row.name)}
+                  className="-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm text-fg no-underline hover:bg-surface-2"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="size-3 shrink-0 rounded-full"
+                      style={{ backgroundColor: rowColor(row, index) }}
+                    />
+                    <span className="truncate">{row.name}</span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <strong>{formatMoney(row.amountMinor)}</strong>{' '}
+                    <span className="text-muted">{percentOf(row.amountMinor, totalMinor)}%</span>
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>
@@ -405,24 +413,28 @@ export function MoversCard({ model }: { model: OverviewModel }) {
           {!compared && <p className="mb-2 text-xs text-muted">{t.movers.noCompare}</p>}
           <ul>
             {rows.map((row) => (
-              <li
-                key={row.key}
-                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line-soft py-2.5 first:border-t-0"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{row.name}</span>
-                  {row.previousMinor !== null && (
-                    <span className="block text-xs text-muted">
-                      {t.movers.previous(formatMoney(row.previousMinor))}
-                    </span>
-                  )}
-                </span>
-                <span className="flex shrink-0 flex-col items-end gap-1">
-                  <strong>{formatMoney(row.amountMinor)}</strong>
-                  {row.change !== null && (
-                    <DeltaBadge change={row.change} goodWhen="down" showPercent />
-                  )}
-                </span>
+              <li key={row.key} className="border-t border-line-soft first:border-t-0">
+                <Link
+                  to="/movimenti"
+                  state={categoryLinkState(row, 'expense')}
+                  aria-label={strings.dashboard.categories.openMovements(row.name)}
+                  className="-mx-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg px-2 py-2.5 text-fg no-underline hover:bg-surface-2"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{row.name}</span>
+                    {row.previousMinor !== null && (
+                      <span className="block text-xs text-muted">
+                        {t.movers.previous(formatMoney(row.previousMinor))}
+                      </span>
+                    )}
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end gap-1">
+                    <strong>{formatMoney(row.amountMinor)}</strong>
+                    {row.change !== null && (
+                      <DeltaBadge change={row.change} goodWhen="down" showPercent />
+                    )}
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>

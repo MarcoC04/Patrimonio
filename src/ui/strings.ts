@@ -333,6 +333,7 @@ export const strings = {
       total: 'Totale',
       others: 'Altre categorie',
       uncategorized: 'Da categorizzare',
+      openMovements: (name: string) => `Vedi i movimenti: ${name}`,
     },
     table: {
       showData: 'Mostra i dati',
@@ -798,6 +799,11 @@ export const strings = {
       deleteMessage:
         'I saldi dei conti si aggiornano; i giroconti si eliminano insieme all’altro lato. Subito dopo potrai annullare.',
       deleted: (n: number) => (n === 1 ? '1 movimento eliminato.' : `${n} movimenti eliminati.`),
+    },
+    categoryLink: {
+      expense: (name: string) => `Solo spese: ${name}`,
+      income: (name: string) => `Solo entrate: ${name}`,
+      remove: 'Togli il filtro',
     },
     filters: {
       title: 'Filtri',

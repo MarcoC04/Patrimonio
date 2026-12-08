@@ -37,6 +37,7 @@ import { categoryColorOf, categoryPath } from '../categories/labels';
 import { DataGate } from '../DataGate';
 import { FilterMenu } from '../filters/FilterMenu';
 import { useFilters } from '../filters/FiltersProvider';
+import { readCategoryLinkState } from '../dashboard/categoryRows';
 import { BulkCategorize } from './BulkCategorize';
 import { BulkCategoryModal } from './BulkCategoryModal';
 import { dayHeading } from './dayLabel';
@@ -88,7 +89,16 @@ function TransactionsView({
   const { notify } = useToast();
   const { range, accountIds, period, setPeriod, setAccountIds } = useFilters();
   const location = useLocation();
-  const [categoryIds, setCategoryIds] = useState<readonly string[]>([]);
+  const [categoryIds, setCategoryIdsState] = useState<readonly string[]>([]);
+  // Arrivando da un grafico della dashboard: solo spese o solo entrate, con il nome da mostrare.
+  const [linked, setLinked] = useState<{ direction: 'expense' | 'income'; label: string } | null>(
+    null,
+  );
+  // Cambiando a mano le categorie, il filtro che arriva dalla dashboard non vale più.
+  const setCategoryIds = (ids: readonly string[]) => {
+    setLinked(null);
+    setCategoryIdsState(ids);
+  };
   const [editing, setEditing] = useState<Transaction | null>(null);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [notice, setNotice] = useState<string | null>(null);
@@ -140,8 +150,9 @@ function TransactionsView({
       ...(period.preset === 'MAX' ? {} : { to: range.to }),
       accountIds,
       categoryIds,
+      ...(linked ? { direction: linked.direction } : {}),
     }),
-    [range.from, range.to, period.preset, accountIds, categoryIds],
+    [range.from, range.to, period.preset, accountIds, categoryIds, linked],
   );
 
   const categoryNames = useMemo(
@@ -161,9 +172,16 @@ function TransactionsView({
   useEffect(() => {
     const state: unknown = location.state;
     if (typeof state === 'object' && state !== null && 'showUncategorized' in state) {
-      setCategoryIds([UNCATEGORIZED]);
+      setLinked(null);
+      setCategoryIdsState([UNCATEGORIZED]);
       setPeriod({ preset: 'MAX', from: '', to: '' });
       setAccountIds([]);
+    }
+    // Da una riga di un grafico per categoria: periodo e conti restano quelli scelti.
+    const link = readCategoryLinkState(state);
+    if (link) {
+      setCategoryIdsState(link.ids);
+      setLinked({ direction: link.direction, label: link.label });
     }
   }, [location.key, location.state, setPeriod, setAccountIds]);
 
@@ -331,6 +349,24 @@ function TransactionsView({
           onChange: setCategoryIds,
         }}
       />
+      {linked && (
+        <p className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-line bg-surface-2 py-1 pl-4 pr-1 text-sm">
+          <span className="min-w-0 truncate font-medium">
+            {linked.direction === 'expense'
+              ? strings.transactions.categoryLink.expense(linked.label)
+              : strings.transactions.categoryLink.income(linked.label)}
+          </span>
+          <button
+            type="button"
+            aria-label={strings.transactions.categoryLink.remove}
+            title={strings.transactions.categoryLink.remove}
+            onClick={() => setCategoryIds([])}
+            className="grid size-11 shrink-0 place-items-center rounded-full text-muted hover:text-fg"
+          >
+            <ActionIcon name="close" />
+          </button>
+        </p>
+      )}
       {searching && <SearchField value={query} onChange={setQuery} />}
       <Summary transactions={filtered} />
 

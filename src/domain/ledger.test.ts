@@ -268,3 +268,26 @@ describe('groupByDay', () => {
     expect(groupByDay([])).toEqual([]);
   });
 });
+
+describe('filterTransactions per direzione', () => {
+  // Spesa di 50 e rimborso di 10 nella stessa categoria; un giroconto di 30 che non conta.
+  const list = [
+    tx('spesa', 'a', '2026-03-01', -5000, 'cat'),
+    tx('rimborso', 'a', '2026-03-02', 1000, 'cat'),
+    tx('giro', 'a', '2026-03-03', -3000, 'cat', 'g1'),
+  ];
+
+  it('con "expense" restano solo le uscite, senza giroconti: come nei totali per categoria', () => {
+    const ids = filterTransactions(list, { categoryIds: ['cat'], direction: 'expense' }).map(
+      (t) => t.id,
+    );
+    expect(ids).toEqual(['spesa']);
+  });
+
+  it('con "income" restano solo le entrate; senza direzione si vede tutto', () => {
+    expect(filterTransactions(list, { direction: 'income' }).map((t) => t.id)).toEqual([
+      'rimborso',
+    ]);
+    expect(filterTransactions(list, {})).toHaveLength(3);
+  });
+});

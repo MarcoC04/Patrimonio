@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { categoryChangeRows, categoryRows } from './categoryRows';
+import {
+  categoryChangeRows,
+  categoryLinkState,
+  categoryRows,
+  readCategoryLinkState,
+} from './categoryRows';
 
 const categories = [
   { id: 'a', name: 'Alimentari' },
@@ -18,8 +23,8 @@ describe('categoryRows', () => {
       6,
     );
     expect(rows).toEqual([
-      { key: 'b', name: 'Casa', amountMinor: 5000 },
-      { key: 'a', name: 'Alimentari', amountMinor: 3000 },
+      { key: 'b', name: 'Casa', amountMinor: 5000, categoryIds: ['b'] },
+      { key: 'a', name: 'Alimentari', amountMinor: 3000, categoryIds: ['a'] },
     ]);
   });
 
@@ -46,8 +51,8 @@ describe('categoryRows', () => {
       1,
     );
     expect(rows).toEqual([
-      { key: 'a', name: 'Alimentari', amountMinor: 5000 },
-      { key: '__others__', name: 'Altre categorie', amountMinor: 3000 },
+      { key: 'a', name: 'Alimentari', amountMinor: 5000, categoryIds: ['a'] },
+      { key: '__others__', name: 'Altre categorie', amountMinor: 3000, categoryIds: ['b', 'c'] },
     ]);
   });
 
@@ -91,5 +96,58 @@ describe('categoryChangeRows', () => {
   it('non include la voce "Altre categorie"', () => {
     const rows = categoryChangeRows(current, [], categories, 1);
     expect(rows.map((r) => r.name)).toEqual(['Casa']);
+  });
+});
+
+describe('categorie da aprire nei Movimenti', () => {
+  const tree = [
+    { id: 'casa', name: 'Casa', parent_id: null },
+    { id: 'affitto', name: 'Affitto', parent_id: 'casa' },
+    { id: 'svago', name: 'Svago', parent_id: null },
+    { id: 'cinema', name: 'Cinema', parent_id: 'svago' },
+    { id: 'viaggi', name: 'Viaggi', parent_id: null },
+  ];
+
+  it('la riga di una madre comprende le sue sottocategorie; senza categoria = UNCATEGORIZED', () => {
+    const rows = categoryRows(
+      [
+        { categoryId: 'casa', amountMinor: 900 },
+        { categoryId: null, amountMinor: 100 },
+      ],
+      tree,
+      6,
+    );
+    expect(rows.map((r) => r.categoryIds)).toEqual([['casa', 'affitto'], ['__none__']]);
+  });
+
+  it('"Altre categorie" comprende tutte quelle rimaste fuori, sottocategorie incluse', () => {
+    const rows = categoryRows(
+      [
+        { categoryId: 'casa', amountMinor: 900 },
+        { categoryId: 'svago', amountMinor: 300 },
+        { categoryId: 'viaggi', amountMinor: 100 },
+      ],
+      tree,
+      1,
+    );
+    expect(rows[1]?.key).toBe('__others__');
+    expect(rows[1]?.categoryIds).toEqual(['svago', 'cinema', 'viaggi']);
+  });
+
+  it('lo stato di navigazione si legge solo se è valido', () => {
+    const row = { name: 'Casa', categoryIds: ['casa', 'affitto'] };
+    const state = categoryLinkState(row, 'expense');
+    expect(readCategoryLinkState(state)).toEqual({
+      ids: ['casa', 'affitto'],
+      direction: 'expense',
+      label: 'Casa',
+    });
+    expect(readCategoryLinkState(null)).toBeNull();
+    expect(
+      readCategoryLinkState({ categoryFilter: { ids: [1], direction: 'expense', label: 'x' } }),
+    ).toBeNull();
+    expect(
+      readCategoryLinkState({ categoryFilter: { ids: [], direction: 'altro', label: 'x' } }),
+    ).toBeNull();
   });
 });

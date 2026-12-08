@@ -57,6 +57,8 @@ export interface TransactionFilter {
   to?: string;
   /** Una o più categorie; UNCATEGORIZED per i movimenti senza categoria. Vuoto o assente = tutte. */
   categoryIds?: readonly string[];
+  /** Solo uscite o solo entrate (come nei totali per categoria della dashboard). Assente = entrambe. */
+  direction?: 'expense' | 'income';
   /** Un solo conto (per compatibilità); per più conti usa `accountIds`. */
   accountId?: string;
   /** Uno o più conti. Vuoto o assente = tutti. */
@@ -65,7 +67,8 @@ export interface TransactionFilter {
 
 /** Applica i filtri insieme (AND). Le date ISO si confrontano come testo. */
 export function filterTransactions<
-  T extends Pick<Transaction, 'date' | 'category_id' | 'account_id'>,
+  T extends Pick<Transaction, 'date' | 'category_id' | 'account_id'> &
+    Partial<Pick<Transaction, 'amount_base_minor' | 'transfer_group_id'>>,
 >(transactions: readonly T[], filter: TransactionFilter): T[] {
   const categories =
     filter.categoryIds && filter.categoryIds.length > 0 ? new Set(filter.categoryIds) : null;
@@ -77,6 +80,12 @@ export function filterTransactions<
     if (filter.accountId && t.account_id !== filter.accountId) return false;
     if (accounts && !accounts.has(t.account_id)) return false;
     if (categories && !categories.has(t.category_id ?? UNCATEGORIZED)) return false;
+    if (filter.direction) {
+      // Come nei totali per categoria: i giroconti non sono né spese né entrate.
+      if (t.transfer_group_id != null) return false;
+      const amount = t.amount_base_minor ?? 0;
+      if (filter.direction === 'expense' ? amount >= 0 : amount <= 0) return false;
+    }
     return true;
   });
 }

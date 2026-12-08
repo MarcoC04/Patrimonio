@@ -68,6 +68,7 @@ function DashboardView({
           totalLabel={t.expenses.total}
           totalMinor={model.flow.expenseMinor}
           emptyMessage={t.expenses.empty}
+          direction="expense"
         />
       ),
     },
@@ -84,6 +85,7 @@ function DashboardView({
           totalLabel={t.income.total}
           totalMinor={model.flow.incomeMinor}
           emptyMessage={t.income.empty}
+          direction="income"
         />
       ),
     },
