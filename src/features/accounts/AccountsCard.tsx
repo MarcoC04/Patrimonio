@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Modal } from '../../ui/Modal';
 import { useData, useReadyData } from '../../app/DataProvider';
 import { softDelete } from '../../data/repository';
 import { ACCOUNT_TYPES, type Account } from '../../data/schema';
@@ -326,23 +327,24 @@ export function AccountsCard() {
       )}
 
       {editing !== null && (
-        <AccountForm
-          key={editing === 'new' ? 'new' : editing.id}
-          account={editing === 'new' ? null : editing}
-          onDone={() => setEditing(null)}
-        />
+        <Modal
+          title={editing === 'new' ? strings.accounts.add : strings.common.edit}
+          onClose={() => setEditing(null)}
+        >
+          <AccountForm
+            key={editing === 'new' ? 'new' : editing.id}
+            account={editing === 'new' ? null : editing}
+            onDone={() => setEditing(null)}
+          />
+        </Modal>
       )}
 
-      {accounts.length === 0 && editing === null && (
-        <p className="py-3 text-sm text-muted">{strings.accounts.empty}</p>
-      )}
+      {accounts.length === 0 && <p className="py-3 text-sm text-muted">{strings.accounts.empty}</p>}
       {renderList(active)}
 
-      {editing === null && (
-        <button type="button" className={`${buttonClass} mt-3`} onClick={() => setEditing('new')}>
-          {strings.accounts.add}
-        </button>
-      )}
+      <button type="button" className={`${buttonClass} mt-3`} onClick={() => setEditing('new')}>
+        {strings.accounts.add}
+      </button>
 
       {archived.length > 0 && (
         <details className="mt-4">

@@ -65,6 +65,17 @@ describe('ScriptClient: operazioni', () => {
     expect(calls[0]?.body).toMatchObject({ action: 'init', tabs: { prova: ['id', 'testo'] } });
   });
 
+  it('read con skipDeleted lo segnala allo script; senza, non manda l opzione', async () => {
+    const { script, calls } = client([
+      { json: { ok: true, data: {} } },
+      { json: { ok: true, data: {} } },
+    ]);
+    await script.read(['a']);
+    await script.read(['a'], { skipDeleted: true });
+    expect(calls[0]?.body).not.toHaveProperty('skipDeleted');
+    expect(calls[1]?.body).toMatchObject({ action: 'read', tabs: ['a'], skipDeleted: true });
+  });
+
   it('read legge più schede in una sola richiesta', async () => {
     const data = { a: [['id']], b: [['id'], ['1']] };
     const { script, calls } = client([{ json: { ok: true, data } }]);

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { buildId, checkForUpdates } from '../../app/updates';
+import { lastRequest } from '../../data/requestStats';
 import { Card } from '../../ui/Card';
 import { secondaryButtonClass } from '../../ui/styles';
 import { strings } from '../../ui/strings';
@@ -20,9 +21,18 @@ export function AboutCard() {
     }
   };
 
+  const total = lastRequest('load');
+  const read = lastRequest('read');
+  const ping = lastRequest('ping');
+
   return (
     <Card title={strings.about.title} className="mb-4">
       <p className="mb-3 text-sm">{strings.about.version(buildId())}</p>
+      {total && (
+        <p className="mb-3 text-sm text-muted">
+          {strings.about.loadTimes(total.ms, read?.ms ?? null, ping?.ms ?? null)}
+        </p>
+      )}
       <button
         type="button"
         className={secondaryButtonClass}

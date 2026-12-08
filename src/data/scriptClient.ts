@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { strings } from '../ui/strings';
+import { recordRequest } from './requestStats';
 import { HttpError, withBackoff } from './retry';
 
 /** Il corpo della richiesta contiene la chiave: si invia solo verso gli script Google. */
@@ -85,6 +86,7 @@ export class ScriptClient {
 
   private async call(action: string, payload: Record<string, unknown> = {}): Promise<unknown> {
     const body = JSON.stringify({ key: this.getKey(), action, ...payload });
+    const started = performance.now();
     const json = await withBackoff(
       async () => {
         const response = await this.fetchFn(this.url, {
@@ -104,6 +106,7 @@ export class ScriptClient {
       this.sleep ? { sleep: this.sleep } : {},
     );
 
+    recordRequest(action, performance.now() - started);
     if (!isScriptResponse(json)) throw new ScriptError('bad_response', strings.errors.badResponse);
     if (!json.ok) throw new ScriptError(json.error, messageForScriptError(json.error));
     return json.data;
@@ -124,9 +127,16 @@ export class ScriptClient {
     return Array.isArray(data.created) ? data.created.length : 0;
   }
 
-  /** Legge più schede in una sola richiesta. Valori sempre come stringhe. */
-  async read(tabs: readonly string[]): Promise<Record<string, string[][]>> {
-    return (await this.call('read', { tabs })) as Record<string, string[][]>;
+  /**
+   * Legge più schede in una sola richiesta. Valori sempre come stringhe. Con `skipDeleted` le righe
+   * cancellate non vengono inviate (meno dati); uno script vecchio ignora l'opzione e le manda comunque.
+   */
+  async read(
+    tabs: readonly string[],
+    options: { skipDeleted?: boolean } = {},
+  ): Promise<Record<string, string[][]>> {
+    const payload = options.skipDeleted ? { tabs, skipDeleted: true } : { tabs };
+    return (await this.call('read', payload)) as Record<string, string[][]>;
   }
 
   /** Aggiunge righe a più schede in una sola richiesta; lo script valida tutto prima di scrivere. */

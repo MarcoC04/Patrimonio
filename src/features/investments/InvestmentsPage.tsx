@@ -8,18 +8,22 @@ import {
   canDeleteAsset,
   canDeleteOperation,
   inRange,
-  periodActivity,
+  periodPerformance,
+  portfolioPeriod,
   portfolioSummary,
-  type OperationsRange,
   positionSummary,
+  type OperationsRange,
+  type PeriodPerformance,
   type PositionSummary,
 } from '../../domain/investments';
 import { formatMoney } from '../../domain/money';
+import { AddButton } from '../../ui/AddButton';
 import { Card, EmptyState } from '../../ui/Card';
+import { Modal } from '../../ui/Modal';
 import { PageHeader } from '../../ui/PageHeader';
 import { userMessage } from '../../ui/errors';
 import { formatTenthsPercent, signedMoney } from '../../ui/format';
-import { alertClass, buttonClass, dangerButtonClass, secondaryButtonClass } from '../../ui/styles';
+import { alertClass, dangerButtonClass, secondaryButtonClass } from '../../ui/styles';
 import { strings } from '../../ui/strings';
 import { DataGate } from '../DataGate';
 import { KpiTile } from '../dashboard/KpiTile';
@@ -41,12 +45,15 @@ const t = strings.investments;
 
 function AssetCard({
   summary,
+  performance,
   data,
   range,
   onPanel,
   onNotice,
 }: {
   summary: PositionSummary;
+  /** Rendimento della posizione nel periodo scelto nei filtri. */
+  performance: PeriodPerformance;
   data: Dataset;
   range: OperationsRange;
   onPanel: (panel: Panel) => void;
@@ -104,6 +111,12 @@ function AssetCard({
       : summary.gainMinor >= 0
         ? 'text-income'
         : 'text-expense';
+  const periodTone =
+    performance.gainMinor === null || performance.gainMinor === 0
+      ? 'text-fg'
+      : performance.gainMinor > 0
+        ? 'text-income'
+        : 'text-expense';
   const detail = [t.classes[asset.asset_class], asset.symbol, asset.isin, asset.currency]
     .filter((part) => part !== '')
     .join(' · ');
@@ -152,6 +165,20 @@ function AssetCard({
         <div>
           <dt className="text-muted">{t.position.paid}</dt>
           <dd className="font-semibold text-fg">{formatMoney(summary.investedMinor)}</dd>
+        </div>
+        <div className="col-span-2">
+          <dt className="text-muted">{t.position.periodGain}</dt>
+          <dd className={`font-semibold ${periodTone}`}>
+            {performance.gainMinor === null ? (
+              <span className="font-normal text-muted">{t.position.periodMissing}</span>
+            ) : (
+              <>
+                {signedMoney(performance.gainMinor)}
+                {performance.roiTenthsPercent !== null &&
+                  ` (${formatTenthsPercent(performance.roiTenthsPercent)})`}
+              </>
+            )}
+          </dd>
         </div>
         <div className="col-span-2">
           <dt className="text-muted">{t.position.gain}</dt>
@@ -228,14 +255,25 @@ function AssetCard({
   );
 }
 
-function InvestmentsView({ data }: { data: Dataset }) {
-  const [panel, setPanel] = useState<Panel>(null);
+function InvestmentsView({
+  data,
+  panel,
+  onPanel,
+}: {
+  data: Dataset;
+  panel: Panel;
+  onPanel: (panel: Panel) => void;
+}) {
   const [notice, setNotice] = useState<string | null>(null);
   const rates = useLatestRates(data.accounts, data.assets);
   const { range } = useFilters();
   const today = todayIso();
-  // Valori alla fine del periodo (oggi, salvo una data finale personalizzata nel passato).
+  // Il periodo finisce oggi, salvo una data finale personalizzata nel passato.
   const asOf = range.to < today ? range.to : today;
+  const period = useMemo<OperationsRange>(
+    () => ({ from: range.from, to: asOf }),
+    [range.from, asOf],
+  );
 
   const portfolio = useMemo(
     () => ({
@@ -252,54 +290,97 @@ function InvestmentsView({ data }: { data: Dataset }) {
         .sort((a, b) => (b.valueMinor ?? -1) - (a.valueMinor ?? -1)),
     [data.assets, portfolio, asOf, rates.rates],
   );
-  const totals = useMemo(() => portfolioSummary(summaries), [summaries]);
-  const activity = useMemo(
-    () => periodActivity(data.investmentTransactions, range),
-    [data.investmentTransactions, range],
+  const performances = useMemo(
+    () =>
+      new Map(data.assets.map((a) => [a.id, periodPerformance(a, portfolio, period, rates.rates)])),
+    [data.assets, portfolio, period, rates.rates],
   );
+  const totals = useMemo(() => portfolioSummary(summaries), [summaries]);
+  const inPeriod = useMemo(() => portfolioPeriod([...performances.values()]), [performances]);
   const missing = [
     ...new Set(summaries.filter((s) => s.status === 'no_rate').map((s) => s.asset.currency)),
   ];
 
   const assetOf = (id: string): Asset | undefined => data.assets.find((a) => a.id === id);
-  const close = () => setPanel(null);
+  const close = () => onPanel(null);
 
   const activeAsset = panel && panel.kind !== 'holding' ? assetOf(panel.assetId) : undefined;
-  const gainTone = totals.gainMinor >= 0 ? 'income' : 'expense';
+  const periodTone = inPeriod.gainMinor >= 0 ? 'income' : 'expense';
+  const sinceTone = totals.gainMinor >= 0 ? 'text-income' : 'text-expense';
 
   return (
     <>
+      {/* Aggiungere un asset o un'operazione apre una soprapagina, non un modulo nella pagina */}
+      {panel?.kind === 'holding' && (
+        <Modal title={t.addAsset} onClose={close}>
+          <HoldingForm data={data} onDone={close} />
+        </Modal>
+      )}
+      {panel?.kind === 'trade' && activeAsset && (
+        <Modal
+          title={`${panel.type === 'buy' ? t.actions.buy : t.actions.sell}: ${activeAsset.name}`}
+          onClose={close}
+        >
+          <TradeForm
+            key={`${panel.assetId}-${panel.type}`}
+            data={data}
+            asset={activeAsset}
+            type={panel.type}
+            onDone={close}
+          />
+        </Modal>
+      )}
+      {panel?.kind === 'price' && activeAsset && (
+        <Modal title={`${t.actions.updatePrice}: ${activeAsset.name}`} onClose={close}>
+          <PriceForm key={panel.assetId} data={data} asset={activeAsset} onDone={close} />
+        </Modal>
+      )}
+
       <FilterMenu />
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <KpiTile icon="netWorth" label={t.summary.value} value={formatMoney(totals.valueMinor)} />
+        <KpiTile
+          icon="netWorth"
+          label={t.summary.periodValue}
+          value={formatMoney(inPeriod.endMinor)}
+        />
         <KpiTile
           icon="savings"
-          label={t.summary.invested}
-          value={formatMoney(totals.investedMinor)}
+          label={t.summary.periodNet}
+          value={signedMoney(inPeriod.buysMinor - inPeriod.sellsMinor)}
         />
         <KpiTile
           icon="income"
-          label={t.summary.gain}
-          value={signedMoney(totals.gainMinor)}
-          tone={gainTone}
+          label={t.summary.periodGain}
+          value={signedMoney(inPeriod.gainMinor)}
+          tone={periodTone}
         />
         <KpiTile
           icon="income"
-          label={t.summary.roi}
+          label={t.summary.periodRoi}
           value={
-            totals.roiTenthsPercent === null ? '—' : formatTenthsPercent(totals.roiTenthsPercent)
+            inPeriod.roiTenthsPercent === null
+              ? '—'
+              : formatTenthsPercent(inPeriod.roiTenthsPercent)
           }
-          tone={gainTone}
+          tone={periodTone}
         />
       </div>
       <p className="mb-1 text-xs text-muted">
-        {asOf < today && `${t.summary.asOf(formatDateIt(asOf))} `}
-        {t.summary.period(
-          formatMoney(activity.buysMinor),
-          formatMoney(activity.sellsMinor),
-          activity.count,
-        )}
+        {t.summary.activity(formatMoney(inPeriod.buysMinor), formatMoney(inPeriod.sellsMinor))}
+        {asOf < today && ` ${t.summary.asOf(formatDateIt(asOf))}`}
       </p>
+      <p className="mb-1 text-xs text-muted">
+        {t.summary.sinceStart(formatMoney(totals.investedMinor))}{' '}
+        <span className={`font-semibold ${sinceTone}`}>
+          {signedMoney(totals.gainMinor)}
+          {totals.roiTenthsPercent !== null && ` (${formatTenthsPercent(totals.roiTenthsPercent)})`}
+        </span>
+      </p>
+      {inPeriod.excluded > 0 && (
+        <p role="alert" className={`${alertClass} my-2`}>
+          {t.summary.excluded(inPeriod.excluded)}
+        </p>
+      )}
       <p className="mb-2 text-xs text-muted">{t.summary.note}</p>
       <RatesNotice rates={rates} missing={missing} />
 
@@ -309,58 +390,55 @@ function InvestmentsView({ data }: { data: Dataset }) {
         </p>
       )}
 
-      <div className="my-4">
-        {panel === null ? (
-          <button
-            type="button"
-            className={buttonClass}
-            onClick={() => setPanel({ kind: 'holding' })}
-          >
-            {t.addAsset}
-          </button>
-        ) : panel.kind === 'holding' ? (
-          <HoldingForm data={data} onDone={close} />
-        ) : activeAsset && panel.kind === 'trade' ? (
-          <TradeForm
-            key={`${panel.assetId}-${panel.type}`}
-            data={data}
-            asset={activeAsset}
-            type={panel.type}
-            onDone={close}
-          />
-        ) : activeAsset && panel.kind === 'price' ? (
-          <PriceForm key={panel.assetId} data={data} asset={activeAsset} onDone={close} />
-        ) : null}
+      <div className="mt-4">
+        {summaries.length === 0 ? (
+          <Card title={t.title}>
+            <EmptyState message={t.empty} />
+          </Card>
+        ) : (
+          summaries.map((summary) => {
+            const performance = performances.get(summary.asset.id);
+            if (!performance) return null;
+            return (
+              <AssetCard
+                key={summary.asset.id}
+                summary={summary}
+                performance={performance}
+                data={data}
+                range={range}
+                onPanel={(next) => {
+                  setNotice(null);
+                  onPanel(next);
+                }}
+                onNotice={setNotice}
+              />
+            );
+          })
+        )}
       </div>
-
-      {summaries.length === 0 ? (
-        <Card title={t.title}>
-          <EmptyState message={t.empty} />
-        </Card>
-      ) : (
-        summaries.map((summary) => (
-          <AssetCard
-            key={summary.asset.id}
-            summary={summary}
-            data={data}
-            range={range}
-            onPanel={(next) => {
-              setNotice(null);
-              setPanel(next);
-            }}
-            onNotice={setNotice}
-          />
-        ))
-      )}
     </>
   );
 }
 
 export function InvestmentsPage() {
+  const { state } = useData();
+  const [panel, setPanel] = useState<Panel>(null);
   return (
     <>
-      <PageHeader icon="investments" title={t.title} />
-      <DataGate title={t.title}>{(data) => <InvestmentsView data={data} />}</DataGate>
+      <PageHeader
+        icon="investments"
+        title={t.title}
+        actions={
+          <AddButton
+            label={t.addAsset}
+            disabled={state.status !== 'ready'}
+            onClick={() => setPanel({ kind: 'holding' })}
+          />
+        }
+      />
+      <DataGate title={t.title}>
+        {(data) => <InvestmentsView data={data} panel={panel} onPanel={setPanel} />}
+      </DataGate>
     </>
   );
 }

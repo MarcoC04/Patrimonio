@@ -9,7 +9,7 @@ import {
   subtractDecimals,
   sumDecimals,
 } from './decimal';
-import { isIsoDate } from './dates';
+import { addDaysIso, isIsoDate } from './dates';
 import { toBaseMinor } from './fx';
 import { BASE_CURRENCY, minorExponentOr, parseMoney, sumMinor } from './money';
 import { fail, type Result } from './result';
@@ -603,5 +603,97 @@ export function periodActivity(
     count: inPeriod.length,
     buysMinor: sumMinor(inPeriod.filter((o) => o.type === 'buy').map((o) => o.amount_base_minor)),
     sellsMinor: sumMinor(inPeriod.filter((o) => o.type === 'sell').map((o) => o.amount_base_minor)),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rendimento nel periodo scelto nei filtri
+// ---------------------------------------------------------------------------------------------
+
+export interface PeriodPerformance {
+  asset: Asset;
+  /** Valore a inizio periodo (il giorno prima del primo giorno): 0 se il periodo parte dall'inizio. */
+  startMinor: number | null;
+  /** Valore a fine periodo. */
+  endMinor: number | null;
+  /** Acquisti e vendite del periodo, in EUR. */
+  buysMinor: number;
+  sellsMinor: number;
+  /** Null se a inizio o a fine periodo manca un prezzo o un cambio: non si inventa un valore. */
+  gainMinor: number | null;
+  /** Decimi di punto percentuale (184 = 18,4 %). Null se non c'era capitale in gioco. */
+  roiTenthsPercent: number | null;
+  status: PositionStatus;
+}
+
+/**
+ * Guadagno di una posizione nel periodo = valore a fine - valore a inizio - (acquisti - vendite).
+ * Rendimento del periodo = guadagno / (valore a inizio + acquisti del periodo): è una misura
+ * semplice, non pesata per il tempo (il TWR resta della Fase 3 completa). Con un periodo che parte
+ * dall'inizio il valore iniziale è 0 e la formula coincide con il rendimento semplice complessivo.
+ */
+export function periodPerformance(
+  asset: Asset,
+  portfolio: Pick<Portfolio, 'operations' | 'prices'>,
+  range: OperationsRange,
+  rates: Rates,
+): PeriodPerformance {
+  const end = positionValue(asset, portfolio, range.to, rates);
+  const start =
+    range.from === null
+      ? ({ valueMinor: 0, status: 'ok' } as const)
+      : positionValue(asset, portfolio, addDaysIso(range.from, -1), rates);
+
+  const own = portfolio.operations.filter((o) => o.asset_id === asset.id && inRange(o.date, range));
+  const buysMinor = sumMinor(own.filter((o) => o.type === 'buy').map((o) => o.amount_base_minor));
+  const sellsMinor = sumMinor(own.filter((o) => o.type === 'sell').map((o) => o.amount_base_minor));
+
+  const valued = start.valueMinor !== null && end.valueMinor !== null;
+  const gainMinor = valued
+    ? (end.valueMinor ?? 0) - (start.valueMinor ?? 0) - (buysMinor - sellsMinor)
+    : null;
+  const base = (start.valueMinor ?? 0) + buysMinor;
+  const status: PositionStatus = start.status !== 'ok' ? start.status : end.status;
+  return {
+    asset,
+    startMinor: start.valueMinor,
+    endMinor: end.valueMinor,
+    buysMinor,
+    sellsMinor,
+    gainMinor,
+    roiTenthsPercent:
+      gainMinor === null || base <= 0 ? null : Math.round((gainMinor * 1000) / base),
+    status,
+  };
+}
+
+export interface PortfolioPeriod {
+  startMinor: number;
+  endMinor: number;
+  buysMinor: number;
+  sellsMinor: number;
+  gainMinor: number;
+  roiTenthsPercent: number | null;
+  /** Posizioni escluse perché a inizio o a fine periodo manca un prezzo o un cambio. */
+  excluded: number;
+}
+
+/** Somma delle posizioni valutabili; quelle senza prezzo o cambio sono escluse e contate. */
+export function portfolioPeriod(performances: readonly PeriodPerformance[]): PortfolioPeriod {
+  const valued = performances.filter((p) => p.gainMinor !== null);
+  const startMinor = sumMinor(valued.map((p) => p.startMinor ?? 0));
+  const endMinor = sumMinor(valued.map((p) => p.endMinor ?? 0));
+  const buysMinor = sumMinor(valued.map((p) => p.buysMinor));
+  const sellsMinor = sumMinor(valued.map((p) => p.sellsMinor));
+  const gainMinor = endMinor - startMinor - (buysMinor - sellsMinor);
+  const base = startMinor + buysMinor;
+  return {
+    startMinor,
+    endMinor,
+    buysMinor,
+    sellsMinor,
+    gainMinor,
+    roiTenthsPercent: base > 0 ? Math.round((gainMinor * 1000) / base) : null,
+    excluded: performances.length - valued.length,
   };
 }

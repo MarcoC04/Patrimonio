@@ -11,6 +11,8 @@ import {
   inRange,
   investmentsValue,
   periodActivity,
+  periodPerformance,
+  portfolioPeriod,
   portfolioSummary,
   positionSummary,
   positionValue,
@@ -725,6 +727,121 @@ describe('filtro per periodo', () => {
       count: 0,
       buysMinor: 0,
       sellsMinor: 0,
+    });
+  });
+});
+
+describe('rendimento nel periodo', () => {
+  // Titolo in EUR: 10 quote comprate il 10/01 (100,00 EUR), prezzo 12,00 a fine febbraio e 15,00 a fine marzo.
+  const eur = asset('P');
+  const marchPrices = [point('P', '2026-02-28', '12'), point('P', '2026-03-31', '15')];
+  const march = { from: '2026-03-01', to: '2026-03-31' };
+
+  it('con un acquisto nel periodo: guadagno = fine - inizio - acquisti', () => {
+    // Inizio (28/02): 10 quote x 12,00 = 120,00 -> 12000. Acquisto del 15/03: 5 quote, 70,00 -> 7000.
+    // Fine (31/03): 15 quote x 15,00 = 225,00 -> 22500.
+    // Guadagno = 22500 - 12000 - 7000 = 3500. Base = 12000 + 7000 = 19000 -> 3500/19000 = 18,4 %.
+    const ops = [
+      op('P', 'buy', '2026-01-10', '10', '10', 10000),
+      op('P', 'buy', '2026-03-15', '5', '14', 7000),
+    ];
+    const result = periodPerformance(eur, { operations: ops, prices: marchPrices }, march, {});
+    expect(result).toMatchObject({
+      startMinor: 12000,
+      endMinor: 22500,
+      buysMinor: 7000,
+      sellsMinor: 0,
+      gainMinor: 3500,
+      roiTenthsPercent: 184,
+      status: 'ok',
+    });
+  });
+
+  it('con una vendita nel periodo: gli incassi si sommano al guadagno', () => {
+    // Inizio 12000. Vendita del 20/03: 5 quote a 15,00 -> 7500 incassati. Fine: 5 x 15,00 = 7500.
+    // Guadagno = 7500 - 12000 - (0 - 7500) = 3000. Base = 12000 -> 25,0 %.
+    const ops = [
+      op('P', 'buy', '2026-01-10', '10', '10', 10000),
+      op('P', 'sell', '2026-03-20', '5', '15', 7500),
+    ];
+    const result = periodPerformance(eur, { operations: ops, prices: marchPrices }, march, {});
+    expect(result).toMatchObject({ gainMinor: 3000, roiTenthsPercent: 250, sellsMinor: 7500 });
+  });
+
+  it('dall inizio (senza data iniziale) coincide con il rendimento semplice complessivo', () => {
+    // Fine 22500; pagato 10000 + 7000 = 17000. Guadagno = 5500; 5500/17000 = 32,4 %.
+    const ops = [
+      op('P', 'buy', '2026-01-10', '10', '10', 10000),
+      op('P', 'buy', '2026-03-15', '5', '14', 7000),
+    ];
+    const portfolio = { operations: ops, prices: marchPrices };
+    const all = periodPerformance(eur, portfolio, { from: null, to: '2026-03-31' }, {});
+    const simple = positionSummary(eur, portfolio, '2026-03-31', {});
+    expect(all.gainMinor).toBe(5500);
+    expect(all.gainMinor).toBe(simple.gainMinor);
+    expect(all.roiTenthsPercent).toBe(simple.roiTenthsPercent);
+  });
+
+  it('senza movimenti nel periodo conta solo la variazione del prezzo', () => {
+    // 10 quote: 12,00 -> 15,00 vale 3000 in piu, nessun flusso. Base = 12000 -> 25,0 %.
+    const ops = [op('P', 'buy', '2026-01-10', '10', '10', 10000)];
+    const result = periodPerformance(eur, { operations: ops, prices: marchPrices }, march, {});
+    expect(result).toMatchObject({
+      buysMinor: 0,
+      sellsMinor: 0,
+      gainMinor: 3000,
+      roiTenthsPercent: 250,
+    });
+  });
+
+  it('un periodo che finisce prima dell acquisto vale zero', () => {
+    // Prima del 10/01 la quantita e 0: inizio 0, fine 0, nessun flusso.
+    const ops = [op('P', 'buy', '2026-01-10', '10', '10', 10000)];
+    const result = periodPerformance(
+      eur,
+      { operations: ops, prices: [] },
+      { from: '2025-11-01', to: '2025-12-31' },
+      {},
+    );
+    expect(result).toMatchObject({
+      startMinor: 0,
+      endMinor: 0,
+      gainMinor: 0,
+      roiTenthsPercent: null,
+    });
+  });
+
+  it('portfolioPeriod somma le posizioni valutabili ed esclude le altre', () => {
+    const a = periodPerformance(
+      eur,
+      {
+        operations: [
+          op('P', 'buy', '2026-01-10', '10', '10', 10000),
+          op('P', 'buy', '2026-03-15', '5', '14', 7000),
+        ],
+        prices: marchPrices,
+      },
+      march,
+      {},
+    );
+    // Un asset in dollari senza tasso di cambio: non valutabile, non si inventa il valore.
+    const usd = asset('U', 'USD');
+    const b = periodPerformance(
+      usd,
+      {
+        operations: [op('U', 'buy', '2026-01-10', '1', '10', 900)],
+        prices: [point('U', '2026-03-31', '11')],
+      },
+      march,
+      {},
+    );
+    expect(b.gainMinor).toBeNull();
+    const total = portfolioPeriod([a, b]);
+    expect(total).toMatchObject({
+      endMinor: 22500,
+      gainMinor: 3500,
+      roiTenthsPercent: 184,
+      excluded: 1,
     });
   });
 });

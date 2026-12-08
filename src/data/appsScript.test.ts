@@ -72,6 +72,63 @@ describe('Code.gs: init e read', () => {
     });
   });
 
+  it('read con skipDeleted omette le righe cancellate ma tiene le intestazioni', () => {
+    const { call } = createScript();
+    const headers = ['id', 'nome', 'deleted'];
+    call({ action: 'init', tabs: { conti: headers } });
+    call({
+      action: 'append',
+      appends: [
+        {
+          tab: 'conti',
+          headers,
+          rows: [
+            ['a', 'Uno', '0'],
+            ['b', 'Due', '1'],
+            ['c', 'Tre', '0'],
+          ],
+        },
+      ],
+    });
+    expect(call({ action: 'read', tabs: ['conti'], skipDeleted: true })).toEqual({
+      ok: true,
+      data: {
+        conti: [headers, ['a', 'Uno', '0'], ['c', 'Tre', '0']],
+      },
+    });
+    // Senza l'opzione (es. l'esportazione) arriva tutto, anche ciò che è cancellato.
+    const all = call({ action: 'read', tabs: ['conti'] }).data as { conti: string[][] };
+    expect(all.conti).toHaveLength(4);
+  });
+
+  it('skipDeleted su una scheda senza colonna deleted non toglie nulla', () => {
+    const { call } = createScript();
+    call({ action: 'init', tabs: tabs() });
+    call({
+      action: 'append',
+      appends: [{ tab: 'conti', headers: HEADERS, rows: [['a', 'Uno', '1']] }],
+    });
+    expect(call({ action: 'read', tabs: ['conti'], skipDeleted: true })).toEqual({
+      ok: true,
+      data: { conti: [HEADERS, ['a', 'Uno', '1']] },
+    });
+  });
+
+  it('se una cella non è testo, rilegge la scheda come testo visualizzato: stesso risultato', () => {
+    const { call, spreadsheet } = createScript();
+    call({ action: 'init', tabs: tabs() });
+    call({
+      action: 'append',
+      appends: [{ tab: 'conti', headers: HEADERS, rows: [['a', 'Uno', '0012']] }],
+    });
+    // La cella C2 diventa un numero per getValues (12), ma il testo visualizzato è "0012".
+    spreadsheet.getSheetByName('conti')?.numericCells.add('2,3');
+    expect(call({ action: 'read', tabs: ['conti'] })).toEqual({
+      ok: true,
+      data: { conti: [HEADERS, ['a', 'Uno', '0012']] },
+    });
+  });
+
   it('read di una scheda inesistente è missing_tab', () => {
     const { call } = createScript();
     expect(call({ action: 'read', tabs: ['non-esiste'] })).toEqual({

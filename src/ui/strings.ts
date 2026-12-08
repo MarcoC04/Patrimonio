@@ -154,6 +154,7 @@ export const strings = {
     save: 'Salva',
     saving: 'Salvataggio…',
     cancel: 'Annulla',
+    close: 'Chiudi',
     edit: 'Modifica',
     delete: 'Elimina',
     archive: 'Archivia',
@@ -291,6 +292,13 @@ export const strings = {
     check: 'Cerca aggiornamenti',
     checking: 'Controllo in corso…',
     checked: 'Controllo eseguito: se c’è una versione nuova l’app si ricarica da sola.',
+    loadTimes: (totalMs: number, readMs: number | null, pingMs: number | null) => {
+      const seconds = (ms: number) => `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
+      const parts = [`Ultimo caricamento dei dati: ${seconds(totalMs)}`];
+      if (readMs !== null) parts.push(`lettura del foglio ${seconds(readMs)}`);
+      if (pingMs !== null) parts.push(`verifica del collegamento ${seconds(pingMs)}`);
+      return `${parts.join(' · ')}.`;
+    },
   },
 
   pin: {
@@ -335,14 +343,19 @@ export const strings = {
       'Nessun investimento. Aggiungi un asset che possiedi: quantità, prezzo pagato e prezzo attuale.',
     addAsset: 'Aggiungi asset',
     summary: {
-      value: 'Valore attuale',
-      invested: 'Totale investito',
-      gain: 'Guadagno / perdita',
-      roi: 'Rendimento',
+      periodValue: 'Valore a fine periodo',
+      periodNet: 'Versato nel periodo',
+      periodGain: 'Guadagno nel periodo',
+      periodRoi: 'Rendimento del periodo',
+      activity: (buys: string, sells: string) =>
+        `Nel periodo: acquisti ${buys} · vendite ${sells}.`,
       asOf: (date: string) => `Valori al ${date}.`,
-      period: (buys: string, sells: string, count: number) =>
-        `Nel periodo: ${count} ${count === 1 ? 'operazione' : 'operazioni'} · acquisti ${buys} · vendite ${sells}.`,
-      note: 'Valori in euro. Il rendimento è (valore attuale + incassi dalle vendite − totale pagato) / totale pagato.',
+      sinceStart: (paid: string) => `Dall’inizio: pagato ${paid} · guadagno`,
+      excluded: (count: number) =>
+        count === 1
+          ? '1 asset non è nei totali del periodo: manca un prezzo o un cambio a inizio o a fine periodo.'
+          : `${count} asset non sono nei totali del periodo: manca un prezzo o un cambio a inizio o a fine periodo.`,
+      note: 'Valori in euro. Guadagno del periodo = valore a fine − valore a inizio − (acquisti − vendite). Rendimento del periodo = guadagno / (valore a inizio + acquisti): è una misura semplice, non pesata per il tempo.',
     },
     classes: {
       equity: 'Azioni',
@@ -394,7 +407,9 @@ export const strings = {
       price: 'Prezzo',
       value: 'Valore',
       paid: 'Pagato',
-      gain: 'Guadagno',
+      gain: 'Guadagno dall’inizio',
+      periodGain: 'Guadagno nel periodo',
+      periodMissing: 'Non calcolabile: manca un prezzo o un cambio',
       priceDate: (date: string) => `al ${date}`,
       noPrice: 'Nessun prezzo noto: aggiornalo per includerlo nel patrimonio.',
       noRate: 'Cambio non disponibile: la posizione non è compresa nei totali.',

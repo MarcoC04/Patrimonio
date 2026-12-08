@@ -9,7 +9,8 @@
  * Protocollo: POST con corpo JSON (Content-Type text/plain, per evitare il preflight CORS).
  *   { key, action: 'ping' }
  *   { key, action: 'init',   tabs: { nomeScheda: [intestazioni...] } }
- *   { key, action: 'read',   tabs: [nomeScheda...] }
+ *   { key, action: 'read',   tabs: [nomeScheda...], skipDeleted?: true }
+ *     Con skipDeleted le righe cancellate (deleted = 1) non vengono inviate: meno dati, caricamento più rapido.
  *   { key, action: 'append', appends: [{ tab, headers, rows }] }
  *   { key, action: 'write',  appends: [{ tab, headers, rows }], updates: [{ tab, headers, rows }] }
  *   { key, action: 'fx',     date: 'YYYY-MM-DD' | 'latest', symbols: ['USD', ...] }
@@ -74,7 +75,7 @@ function handle_(request) {
       return {
         ok: true,
         data: withLock_(function () {
-          return read_(request.tabs);
+          return read_(request.tabs, request.skipDeleted === true);
         }),
       };
     case 'init':
@@ -232,14 +233,42 @@ function init_(tabs) {
   return { created: created };
 }
 
-function read_(tabs) {
+/**
+ * Valori di una scheda come testo. Le celle sono scritte come testo semplice, quindi `getValues`
+ * (molto più rapido di `getDisplayValues`) restituisce già stringhe; se una cella non lo è (formato
+ * cambiato a mano) si rilegge tutta la scheda come testo visualizzato: il risultato è lo stesso.
+ */
+function tableValues_(sheet, skipDeleted) {
+  var range = sheet.getDataRange();
+  var values = range.getValues();
+  var allText = true;
+  for (var r = 0; r < values.length && allText; r++) {
+    for (var c = 0; c < values[r].length; c++) {
+      if (typeof values[r][c] !== 'string') {
+        allText = false;
+        break;
+      }
+    }
+  }
+  if (!allText) values = range.getDisplayValues();
+  if (!skipDeleted) return values;
+
+  // Solo se la scheda ha la colonna "deleted": la riga delle intestazioni resta sempre.
+  var deletedAt = values[0].indexOf('deleted');
+  if (deletedAt < 0) return values;
+  return values.filter(function (row, index) {
+    return index === 0 || row[deletedAt] !== '1';
+  });
+}
+
+function read_(tabs, skipDeleted) {
   if (!Array.isArray(tabs)) fail_('bad_request');
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var result = {};
   tabs.forEach(function (name) {
     var sheet = typeof name === 'string' ? ss.getSheetByName(name) : null;
     if (!sheet) fail_('missing_tab');
-    result[name] = sheet.getLastRow() === 0 ? [] : sheet.getDataRange().getDisplayValues();
+    result[name] = sheet.getLastRow() === 0 ? [] : tableValues_(sheet, skipDeleted);
   });
   return result;
 }

@@ -13,13 +13,15 @@ import {
   type TransactionFilter,
 } from '../../domain/ledger';
 import { formatMoney } from '../../domain/money';
+import { AddButton } from '../../ui/AddButton';
 import { Card, EmptyState } from '../../ui/Card';
+import { Modal } from '../../ui/Modal';
 import { PageHeader } from '../../ui/PageHeader';
 import { userMessage } from '../../ui/errors';
 import { signedMoney } from '../../ui/format';
 import { ActionIcon } from '../../ui/icons';
 import { Avatar } from '../../ui/Avatar';
-import { alertClass, buttonClass, iconButtonClass, secondaryButtonClass } from '../../ui/styles';
+import { alertClass, iconButtonClass, secondaryButtonClass } from '../../ui/styles';
 import { strings } from '../../ui/strings';
 import { categoryColorOf, categoryPath } from '../categories/labels';
 import { DataGate } from '../DataGate';
@@ -55,12 +57,21 @@ function Summary({ transactions }: { transactions: readonly Transaction[] }) {
   );
 }
 
-function TransactionsView({ data }: { data: Dataset }) {
+function TransactionsView({
+  data,
+  adding,
+  onAddingChange,
+}: {
+  data: Dataset;
+  /** Il "+" dell'intestazione apre il modulo del nuovo movimento. */
+  adding: boolean;
+  onAddingChange: (adding: boolean) => void;
+}) {
   const { save } = useData();
   const { range, accountIds, period, setPeriod, setAccountIds } = useFilters();
   const location = useLocation();
   const [categoryIds, setCategoryIds] = useState<readonly string[]>([]);
-  const [editing, setEditing] = useState<Transaction | 'new' | null>(null);
+  const [editing, setEditing] = useState<Transaction | null>(null);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -148,19 +159,21 @@ function TransactionsView({ data }: { data: Dataset }) {
 
   return (
     <>
-      {editing === null ? (
-        <div className="mb-4 flex flex-wrap gap-2">
-          <button type="button" className={buttonClass} onClick={() => setEditing('new')}>
-            {strings.transactions.add}
-          </button>
-        </div>
-      ) : (
-        <MovementForm
-          key={editing === 'new' ? 'new' : editing.id}
-          data={data}
-          editing={editing === 'new' ? null : editing}
-          onDone={() => setEditing(null)}
-        />
+      {/* Nuovo movimento e modifica si aprono in una soprapagina, non dentro l'elenco */}
+      {adding && (
+        <Modal title={strings.transactions.formAdd} onClose={() => onAddingChange(false)}>
+          <MovementForm data={data} editing={null} onDone={() => onAddingChange(false)} />
+        </Modal>
+      )}
+      {editing !== null && (
+        <Modal title={strings.transactions.formEdit} onClose={() => setEditing(null)}>
+          <MovementForm
+            key={editing.id}
+            data={data}
+            editing={editing}
+            onDone={() => setEditing(null)}
+          />
+        </Modal>
       )}
 
       <TransferPairs data={data} />
@@ -270,11 +283,24 @@ function TransactionsView({ data }: { data: Dataset }) {
 }
 
 export function TransactionsPage() {
+  const { state } = useData();
+  const [adding, setAdding] = useState(false);
   return (
     <>
-      <PageHeader icon="transactions" showBell title={strings.transactions.title} />
+      <PageHeader
+        icon="transactions"
+        showBell
+        title={strings.transactions.title}
+        actions={
+          <AddButton
+            label={strings.transactions.add}
+            disabled={state.status !== 'ready'}
+            onClick={() => setAdding(true)}
+          />
+        }
+      />
       <DataGate title={strings.transactions.title}>
-        {(data) => <TransactionsView data={data} />}
+        {(data) => <TransactionsView data={data} adding={adding} onAddingChange={setAdding} />}
       </DataGate>
     </>
   );

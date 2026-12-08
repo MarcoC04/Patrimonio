@@ -27,7 +27,10 @@ import type { AppendRequest } from './scriptClient';
 /** Quanto serve del client dello script (permette di sostituirlo nei test). */
 export interface ScriptApi {
   init(tabs: Record<string, readonly string[]>): Promise<number>;
-  read(tabs: readonly string[]): Promise<Record<string, string[][]>>;
+  read(
+    tabs: readonly string[],
+    options?: { skipDeleted?: boolean },
+  ): Promise<Record<string, string[][]>>;
   write(request: {
     appends?: readonly AppendRequest[];
     updates?: readonly AppendRequest[];
@@ -143,7 +146,11 @@ export class ScriptRepository implements Repository {
 
   async load(): Promise<Dataset> {
     this.validated = false;
-    const tabs = await this.api.read(ALL_TABLES.map((t) => t.name));
+    // Le righe cancellate non servono all'app: non si scaricano (meno dati, caricamento più rapido).
+    const tabs = await this.api.read(
+      ALL_TABLES.map((t) => t.name),
+      { skipDeleted: true },
+    );
     const issues: DataIssue[] = [];
     const values = (name: string) => tabs[name] ?? [];
 

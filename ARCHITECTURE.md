@@ -51,7 +51,7 @@ PC Windows (Chrome/Edge)  /  iPhone (PWA Safari)
 
 ### Flusso dati
 
-1. All'avvio: **una richiesta `read` allo script** legge tutte le schede.
+1. All'avvio: **una richiesta `read` allo script** legge tutte le schede. La lettura chiede `skipDeleted`: le righe cancellate (`deleted=1`) non vengono scaricate (l'esportazione, invece, le include). Lo script legge con `getValues` (molto più rapido di `getDisplayValues`; se una cella non è testo rilegge la scheda come testo visualizzato, stesso risultato). Un script vecchio ignora l'opzione e funziona come prima: per avere il caricamento più rapido va incollato di nuovo `Code.gs` e ripubblicata l'app web ("Nuova versione"). In Impostazioni → Informazioni si vedono i tempi dell'ultimo caricamento (solo durate, mai dati). Non si tengono i dati in `localStorage` o in altro storage del browser per accelerare l'avvio (regola sui dati finanziari).
 2. I dati vengono validati (Zod) e tenuti in memoria. Query, filtri, grafici e metriche girano nel browser.
 3. Le modifiche sono accumulate e inviate con **richieste `append` raggruppate** (più schede in una richiesta). Lo script **valida tutto prima di scrivere** e usa un lock: la scrittura multi-riga è atomica.
 4. Ogni riga è identificata da `id` (non dal numero di riga). Cancellazione = `deleted=1` (soft delete).
@@ -245,7 +245,9 @@ Struttura (ispirata a un riferimento grafico scelto dal proprietario): in alto l
 - **Tema scuro unico** (nessuna alternativa chiara): palette navy e indaco estratta dal riferimento in `src/ui/theme.ts` e `src/index.css`, con un test che ne verifica contrasto (≥ 4,5:1 per i testi, ≥ 3:1 per i bordi dei controlli e per i grafici) e coerenza tra i due file. Due bordi: `line` (sottile, riquadri) e `control` (ben visibile, campi e pulsanti).
 - **Build di prova** (`VITE_DEMO=1`): carica dati inventati in memoria per provare la grafica; non è inclusa nella versione pubblicata.
 
-### 7.8bis Notifiche e Impostazioni
+### 7.8bis Notifiche, soprapagine e Impostazioni
+
+- **Soprapagine** (`src/ui/Modal.tsx`): ogni modulo di inserimento o modifica si apre sopra la pagina, non dentro l'elenco (a tutto schermo sul telefono, finestra al centro sul computer; si chiude con la croce o con Esc, non toccando fuori, per non perdere ciò che si è scritto). Vale per nuovo movimento e modifica, asset, acquisto, vendita e prezzo, conti, categorie e per le revisioni "Giroconti trovati" e "Categorizza in blocco". Il pulsante di aggiunta è un **+ circolare** (`AddButton`) nell'intestazione, a sinistra della campanella: "Nuovo movimento" in Movimenti, "Aggiungi asset" in Investimenti.
 
 - **Campanella** (`src/app/NotificationBell.tsx`, sulla riga del titolo, tutta a destra, solo in Dashboard e Movimenti; le pagine non hanno sottotitolo): numero rosso con i movimenti senza categoria (giroconti esclusi; oltre 99 si scrive "99+"). Dal pannello "Vedi i movimenti" apre Movimenti già filtrati sui senza categoria, per ogni periodo e conto. Sostituisce l'avviso nella Dashboard.
 - **Impostazioni come elenco** (`src/features/settings/`): voci Collegamento al foglio, Conti, Categorie, Sicurezza (PIN), Esporta i dati, Informazioni. Ogni voce apre la sua schermata (`/impostazioni/<voce>`) con il ritorno all'elenco; in navigazione resta evidenziata "Impostazioni".
@@ -260,6 +262,7 @@ Gestione manuale degli asset posseduti, con acquisti, vendite e prezzi inseriti 
 - **Valore** = quantità × prezzo, arrotondato al centesimo nella valuta dell'asset e poi convertito in EUR (ultimo tasso disponibile; senza tasso, escluso e segnalato).
 - **Operazioni**: `amount_base_minor` (sempre positivo) = acquisto: quantità × prezzo + commissioni; vendita: quantità × prezzo − commissioni, convertiti in EUR al **cambio del giorno** (salvato in `fx_rate`, come per i movimenti).
 - **Rendimento semplice** (ARCHITECTURE §7.6): ROI = (valore attuale + incassi dalle vendite − totale pagato) / totale pagato, tutto in EUR. Il TWR resta della Fase 3 completa.
+- **Rendimento nel periodo** (filtro del periodo condiviso): guadagno = valore a fine periodo − valore a inizio periodo − (acquisti − vendite del periodo); rendimento = guadagno / (valore a inizio + acquisti del periodo), misura semplice non pesata per il tempo. Con "Max" il valore iniziale è 0 e coincide con il rendimento semplice. Se a inizio o a fine periodo manca un prezzo o un cambio, la posizione è esclusa dai totali del periodo e segnalata. Le schede degli asset mostrano anche il guadagno del periodo.
 - **Liquidità**: gli acquisti e le vendite inseriti a mano **non muovono il saldo dei conti** automaticamente (quelli importati da Trade Republic sì, vedi §7.1). La liquidità del conto di investimento si tiene aggiornata a parte (saldo del conto). `account_id` delle operazioni è facoltativo e indica solo dove è detenuto l'asset.
 - **Asset in valuta estera**: l'acquisto richiede il cambio del giorno (dal servizio dei cambi, §5).
 - **Nuovo asset**: un solo modulo che crea asset, acquisto iniziale (quantità, prezzo pagato, data, commissioni) e, se indicato, il prezzo attuale, **in un'unica scrittura atomica**.

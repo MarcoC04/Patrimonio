@@ -10,6 +10,7 @@ import {
 } from '../../domain/categories';
 import { categoryUsage } from '../../domain/integrity';
 import { Card } from '../../ui/Card';
+import { Modal } from '../../ui/Modal';
 import { userMessage } from '../../ui/errors';
 import { Field } from '../../ui/Field';
 import { FormIssues } from '../../ui/FormIssues';
@@ -188,11 +189,16 @@ export function CategoriesCard() {
       )}
 
       {editing !== null && (
-        <CategoryForm
-          key={editing === 'new' ? 'new' : editing.id}
-          category={editing === 'new' ? null : editing}
-          onDone={() => setEditing(null)}
-        />
+        <Modal
+          title={editing === 'new' ? strings.categories.add : strings.common.edit}
+          onClose={() => setEditing(null)}
+        >
+          <CategoryForm
+            key={editing === 'new' ? 'new' : editing.id}
+            category={editing === 'new' ? null : editing}
+            onDone={() => setEditing(null)}
+          />
+        </Modal>
       )}
 
       {CATEGORY_KINDS.map((kind) => {
@@ -217,11 +223,9 @@ export function CategoriesCard() {
         );
       })}
 
-      {editing === null && (
-        <button type="button" className={`${buttonClass} mt-2`} onClick={() => setEditing('new')}>
-          {strings.categories.add}
-        </button>
-      )}
+      <button type="button" className={`${buttonClass} mt-2`} onClick={() => setEditing('new')}>
+        {strings.categories.add}
+      </button>
     </Card>
   );
 }

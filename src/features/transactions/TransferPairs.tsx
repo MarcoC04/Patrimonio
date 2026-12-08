@@ -4,6 +4,7 @@ import type { Dataset } from '../../data/repository';
 import { formatDateIt } from '../../domain/dates';
 import { formatMoney } from '../../domain/money';
 import { findTransferPairs, linkPairs, type TransferPair } from '../../domain/transferPairs';
+import { Modal } from '../../ui/Modal';
 import { userMessage } from '../../ui/errors';
 import { alertClass, buttonClass, secondaryButtonClass } from '../../ui/styles';
 import { strings } from '../../ui/strings';
@@ -98,73 +99,81 @@ export function TransferPairs({ data }: { data: Dataset }) {
   }
 
   return (
-    <section aria-label={t.title} className="mb-4 rounded-lg border border-line p-3">
-      <h3 className="mb-1 font-semibold">{t.title}</h3>
-      <p className="mb-3 text-sm text-muted">{t.hint}</p>
-      {search.ambiguous > 0 && (
-        <p className="mb-3 text-sm text-muted">{t.ambiguous(search.ambiguous)}</p>
-      )}
-      {error && (
-        <p role="alert" className={`${alertClass} mb-3`}>
-          {error}
-        </p>
-      )}
+    <Modal
+      title={t.title}
+      onClose={() => {
+        setOpen(false);
+        setError(null);
+      }}
+    >
+      <section aria-label={t.title} className="mb-4 rounded-lg border border-line p-3">
+        <h3 className="mb-1 font-semibold">{t.title}</h3>
+        <p className="mb-3 text-sm text-muted">{t.hint}</p>
+        {search.ambiguous > 0 && (
+          <p className="mb-3 text-sm text-muted">{t.ambiguous(search.ambiguous)}</p>
+        )}
+        {error && (
+          <p role="alert" className={`${alertClass} mb-3`}>
+            {error}
+          </p>
+        )}
 
-      <ul className="mb-3">
-        {search.pairs.map((pair) => (
-          <li key={pair.out.id} className="border-b border-line-soft last:border-b-0">
-            <label className="flex min-h-11 items-start gap-3 py-2">
-              <input
-                type="checkbox"
-                checked={selected.has(pair.out.id)}
-                onChange={(e) => toggle(pair.out.id, e.target.checked)}
-                className="mt-1 size-5 shrink-0 accent-[var(--color-accent)]"
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium">
-                  {accountName(pair.out.account_id)} → {accountName(pair.into.account_id)}
+        <ul className="mb-3">
+          {search.pairs.map((pair) => (
+            <li key={pair.out.id} className="border-b border-line-soft last:border-b-0">
+              <label className="flex min-h-11 items-start gap-3 py-2">
+                <input
+                  type="checkbox"
+                  checked={selected.has(pair.out.id)}
+                  onChange={(e) => toggle(pair.out.id, e.target.checked)}
+                  className="mt-1 size-5 shrink-0 accent-[var(--color-accent)]"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">
+                    {accountName(pair.out.account_id)} → {accountName(pair.into.account_id)}
+                  </span>
+                  <span className="block text-sm">
+                    {formatMoney(Math.abs(pair.out.amount_minor), pair.out.currency)} ·{' '}
+                    {pair.days === 0
+                      ? formatDateIt(pair.out.date)
+                      : `${formatDateIt(pair.out.date)} → ${formatDateIt(pair.into.date)}`}
+                  </span>
+                  <span className="block truncate text-xs text-muted">
+                    {[pair.out.description, pair.into.description]
+                      .filter((text) => text !== '')
+                      .join(' · ')}
+                  </span>
+                  <span className="mt-1 inline-block rounded-md border border-line px-2 py-0.5 text-xs font-medium text-muted">
+                    {reason(pair)}
+                  </span>
                 </span>
-                <span className="block text-sm">
-                  {formatMoney(Math.abs(pair.out.amount_minor), pair.out.currency)} ·{' '}
-                  {pair.days === 0
-                    ? formatDateIt(pair.out.date)
-                    : `${formatDateIt(pair.out.date)} → ${formatDateIt(pair.into.date)}`}
-                </span>
-                <span className="block truncate text-xs text-muted">
-                  {[pair.out.description, pair.into.description]
-                    .filter((text) => text !== '')
-                    .join(' · ')}
-                </span>
-                <span className="mt-1 inline-block rounded-md border border-line px-2 py-0.5 text-xs font-medium text-muted">
-                  {reason(pair)}
-                </span>
-              </span>
-            </label>
-          </li>
-        ))}
-      </ul>
+              </label>
+            </li>
+          ))}
+        </ul>
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={buttonClass}
-          disabled={busy || chosen.length === 0}
-          onClick={() => void apply()}
-        >
-          {busy ? strings.common.saving : t.apply(chosen.length)}
-        </button>
-        <button
-          type="button"
-          className={secondaryButtonClass}
-          disabled={busy}
-          onClick={() => {
-            setOpen(false);
-            setError(null);
-          }}
-        >
-          {strings.common.cancel}
-        </button>
-      </div>
-    </section>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={buttonClass}
+            disabled={busy || chosen.length === 0}
+            onClick={() => void apply()}
+          >
+            {busy ? strings.common.saving : t.apply(chosen.length)}
+          </button>
+          <button
+            type="button"
+            className={secondaryButtonClass}
+            disabled={busy}
+            onClick={() => {
+              setOpen(false);
+              setError(null);
+            }}
+          >
+            {strings.common.cancel}
+          </button>
+        </div>
+      </section>
+    </Modal>
   );
 }

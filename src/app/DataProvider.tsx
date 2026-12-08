@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { applyChanges } from '../data/dataset';
 import { createFxService, type FxService } from '../data/fxService';
+import { recordRequest } from '../data/requestStats';
 import type { ChangeSet, Dataset } from '../data/repository';
 import { loadKey } from '../data/secretStore';
 import { userMessage } from '../ui/errors';
@@ -69,8 +70,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
         return;
       }
       show({ status: 'loading' });
+      const started = performance.now();
       try {
         const data = await loadAll(connection.client, connection.repository);
+        recordRequest('load', performance.now() - started);
         show({ status: 'ready', data });
       } catch (error) {
         show({ status: 'error', message: userMessage(error) });

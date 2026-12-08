@@ -8,6 +8,7 @@ import {
   proposeCategories,
   type Proposal,
 } from '../../domain/recategorize';
+import { Modal } from '../../ui/Modal';
 import { userMessage } from '../../ui/errors';
 import { signedMoney } from '../../ui/format';
 import { alertClass, buttonClass, secondaryButtonClass } from '../../ui/styles';
@@ -113,79 +114,88 @@ export function BulkCategorize({ data }: { data: Dataset }) {
   }
 
   return (
-    <section aria-label={t.title} className="mb-4 rounded-lg border border-line p-3">
-      <h3 className="mb-1 font-semibold">{t.title}</h3>
-      <p className="mb-3 text-sm text-muted">{t.hint}</p>
+    <Modal
+      title={t.title}
+      onClose={() => {
+        setOpen(false);
+        setExcluded(new Set());
+        setError(null);
+      }}
+    >
+      <section aria-label={t.title} className="mb-4 rounded-lg border border-line p-3">
+        <h3 className="mb-1 font-semibold">{t.title}</h3>
+        <p className="mb-3 text-sm text-muted">{t.hint}</p>
 
-      {error && (
-        <p role="alert" className={`${alertClass} mb-3`}>
-          {error}
-        </p>
-      )}
+        {error && (
+          <p role="alert" className={`${alertClass} mb-3`}>
+            {error}
+          </p>
+        )}
 
-      <div className="mb-3 space-y-2">
-        {groups.map(({ category, items }) => {
-          const count = items.filter((p) => !excluded.has(p.transaction.id)).length;
-          return (
-            <details key={category.id} className="rounded-lg border border-line-soft">
-              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 text-sm font-medium">
-                <span className="truncate">{categoryPath(category, data.categories)}</span>
-                <span className="shrink-0 text-muted">{t.groupCount(count, items.length)}</span>
-              </summary>
-              <ul className="px-3 pb-2">
-                {items.map(({ transaction }) => (
-                  <li key={transaction.id} className="border-t border-line-soft">
-                    <label className="flex min-h-11 items-center gap-3 py-1">
-                      <input
-                        type="checkbox"
-                        checked={!excluded.has(transaction.id)}
-                        onChange={(e) => toggle(transaction.id, e.target.checked)}
-                        className="size-5 shrink-0 accent-[var(--color-accent)]"
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm">{transaction.description}</span>
-                        <span className="block text-xs text-muted">
-                          {formatDateIt(transaction.date)}
+        <div className="mb-3 space-y-2">
+          {groups.map(({ category, items }) => {
+            const count = items.filter((p) => !excluded.has(p.transaction.id)).length;
+            return (
+              <details key={category.id} className="rounded-lg border border-line-soft">
+                <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 text-sm font-medium">
+                  <span className="truncate">{categoryPath(category, data.categories)}</span>
+                  <span className="shrink-0 text-muted">{t.groupCount(count, items.length)}</span>
+                </summary>
+                <ul className="px-3 pb-2">
+                  {items.map(({ transaction }) => (
+                    <li key={transaction.id} className="border-t border-line-soft">
+                      <label className="flex min-h-11 items-center gap-3 py-1">
+                        <input
+                          type="checkbox"
+                          checked={!excluded.has(transaction.id)}
+                          onChange={(e) => toggle(transaction.id, e.target.checked)}
+                          className="size-5 shrink-0 accent-[var(--color-accent)]"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm">{transaction.description}</span>
+                          <span className="block text-xs text-muted">
+                            {formatDateIt(transaction.date)}
+                          </span>
                         </span>
-                      </span>
-                      <span
-                        className={`shrink-0 text-sm font-semibold ${
-                          transaction.amount_minor < 0 ? 'text-expense' : 'text-income'
-                        }`}
-                      >
-                        {signedMoney(transaction.amount_minor, transaction.currency)}
-                      </span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          );
-        })}
-      </div>
+                        <span
+                          className={`shrink-0 text-sm font-semibold ${
+                            transaction.amount_minor < 0 ? 'text-expense' : 'text-income'
+                          }`}
+                        >
+                          {signedMoney(transaction.amount_minor, transaction.currency)}
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            );
+          })}
+        </div>
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={buttonClass}
-          disabled={busy || selected.length === 0}
-          onClick={() => void apply()}
-        >
-          {busy ? strings.common.saving : t.apply(selected.length)}
-        </button>
-        <button
-          type="button"
-          className={secondaryButtonClass}
-          disabled={busy}
-          onClick={() => {
-            setOpen(false);
-            setExcluded(new Set());
-            setError(null);
-          }}
-        >
-          {strings.common.cancel}
-        </button>
-      </div>
-    </section>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={buttonClass}
+            disabled={busy || selected.length === 0}
+            onClick={() => void apply()}
+          >
+            {busy ? strings.common.saving : t.apply(selected.length)}
+          </button>
+          <button
+            type="button"
+            className={secondaryButtonClass}
+            disabled={busy}
+            onClick={() => {
+              setOpen(false);
+              setExcluded(new Set());
+              setError(null);
+            }}
+          >
+            {strings.common.cancel}
+          </button>
+        </div>
+      </section>
+    </Modal>
   );
 }

@@ -21,6 +21,15 @@ class FakeRange {
       Array.from({ length: this.cols }, (_, c) => this.sheet.cell(this.row + r, this.col + c)),
     );
   }
+  getValues(): unknown[][] {
+    const text = this.getDisplayValues();
+    // Celle "cambiate a mano" in formato numero: getValues le restituisce come numeri.
+    return text.map((rowValues, r) =>
+      rowValues.map((value, c) =>
+        this.sheet.numericCells.has(`${this.row + r},${this.col + c}`) ? Number(value) : value,
+      ),
+    );
+  }
   setValues(values: string[][]): void {
     if (this.row + this.rows - 1 > this.sheet.maxRows) throw new Error('fuori dalla griglia');
     values.forEach((rowValues, r) =>
@@ -37,6 +46,8 @@ export class FakeSheet {
   maxRows = 1000;
   frozenRows = 0;
   textFormatApplied: string[] = [];
+  /** Celle ("riga,colonna") che `getValues` restituisce come numeri invece che come testo. */
+  numericCells = new Set<string>();
   writes = 0;
   constructor(public name: string) {}
   cell(row: number, col: number): string {
