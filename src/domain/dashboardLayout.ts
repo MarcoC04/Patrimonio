@@ -124,15 +124,18 @@ export function isDefaultLayout(layout: DashboardLayout): boolean {
 export const DASHBOARD_VIEWS = ['general', 'expenses', 'income'] as const;
 export type DashboardView = (typeof DASHBOARD_VIEWS)[number];
 
-/** Riquadri mostrati nelle viste ristrette (nella vista generale si vede tutto). */
-const VIEW_WIDGETS: Record<Exclude<DashboardView, 'general'>, readonly WidgetId[]> = {
-  expenses: ['kpis', 'expenses', 'month', 'flow', 'ranking'],
-  income: ['kpis', 'income', 'flow', 'ranking'],
+/**
+ * Riquadri di ogni vista. Generale: patrimonio, conti e il confronto entrate/spese; Spese ed
+ * Entrate: il dettaglio di una sola cosa (spese per categoria o azienda, classifica, ecc.).
+ */
+const VIEW_WIDGETS: Record<DashboardView, readonly WidgetId[]> = {
+  general: ['wealth', 'wealthDonut', 'trend', 'drivers', 'kpis', 'flow', 'accounts', 'investments'],
+  expenses: ['expenses', 'month', 'ranking'],
+  income: ['income', 'ranking'],
 };
 
 /** Toglie dai riquadri visibili quelli che la vista scelta non prevede; l'ordine non cambia. */
 export function widgetsForView(ids: readonly WidgetId[], view: DashboardView): WidgetId[] {
-  if (view === 'general') return [...ids];
   const allowed = VIEW_WIDGETS[view];
   return ids.filter((id) => allowed.includes(id));
 }

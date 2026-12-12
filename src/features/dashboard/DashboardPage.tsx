@@ -85,7 +85,7 @@ function DashboardView({
         <RankingCard
           model={model}
           categories={data.categories}
-          kind={view === 'income' ? 'income' : 'expense'}
+          kind={view === 'income' ? 'income' : 'expense'} // visibile solo in Spese ed Entrate
         />
       ),
     },

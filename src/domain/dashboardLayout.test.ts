@@ -100,28 +100,32 @@ describe('moveWidgetTo', () => {
 });
 
 describe('widgetsForView', () => {
-  it('la vista generale mostra tutto, nell ordine scelto', () => {
-    expect(widgetsForView(['trend', 'kpis', 'expenses'], 'general')).toEqual([
+  it('Generale: patrimonio, conti e confronto entrate/spese; non i dettagli di sole spese o entrate', () => {
+    expect(widgetsForView(DEFAULT_LAYOUT.order, 'general')).toEqual([
+      'wealth',
+      'wealthDonut',
       'trend',
+      'drivers',
       'kpis',
-      'expenses',
+      'flow',
+      'accounts',
+      'investments',
     ]);
   });
 
-  it('nelle viste ristrette restano solo i riquadri previsti, senza cambiare l ordine', () => {
+  it('Spese ed Entrate mostrano solo il proprio dettaglio, nell ordine scelto', () => {
     const ids = DEFAULT_LAYOUT.order;
-    expect(widgetsForView(ids, 'expenses')).toEqual([
-      'kpis',
-      'expenses',
-      'month',
-      'flow',
-      'ranking',
-    ]);
-    expect(widgetsForView(ids, 'income')).toEqual(['kpis', 'flow', 'income', 'ranking']);
-    expect(widgetsForView(['flow', 'income', 'kpis'], 'income')).toEqual([
-      'flow',
-      'income',
-      'kpis',
-    ]);
+    expect(widgetsForView(ids, 'expenses')).toEqual(['expenses', 'month', 'ranking']);
+    expect(widgetsForView(ids, 'income')).toEqual(['income', 'ranking']);
+    expect(widgetsForView(['ranking', 'income', 'kpis'], 'income')).toEqual(['ranking', 'income']);
+  });
+
+  it('ogni riquadro compare in almeno una vista', () => {
+    for (const id of WIDGET_IDS) {
+      const seen = (['general', 'expenses', 'income'] as const).some((view) =>
+        widgetsForView([id], view).includes(id),
+      );
+      expect(seen).toBe(true);
+    }
   });
 });
