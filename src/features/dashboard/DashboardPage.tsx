@@ -2,10 +2,9 @@ import { useMemo, useState, type ReactNode } from 'react';
 import type { Dataset } from '../../data/repository';
 import { todayIso } from '../../domain/dates';
 import {
-  LAYOUT_META_KEY,
+  layoutMetaKey,
   parseLayout,
   visibleWidgets,
-  widgetsForView,
   type WidgetId,
 } from '../../domain/dashboardLayout';
 import { useData } from '../../app/DataProvider';
@@ -45,7 +44,11 @@ function DashboardView({
     [data, range, accountIds, rates.rates, today],
   );
   const [view, setView] = useDashboardView();
-  const layout = useMemo(() => parseLayout(data.meta[LAYOUT_META_KEY]), [data.meta]);
+  // Ogni vista ha ordine e riquadri nascosti propri.
+  const layout = useMemo(
+    () => parseLayout(data.meta[layoutMetaKey(view)], view),
+    [data.meta, view],
+  );
 
   // Larghezza di ogni riquadro su schermo grande (3 colonne); sul telefono sono tutti a tutta larghezza.
   const widgets: Record<WidgetId, { span: 'full' | 'wide' | 'normal'; node: ReactNode }> = {
@@ -104,8 +107,7 @@ function DashboardView({
     investments: { span: 'normal', node: <InvestmentsOverviewCard model={model} data={data} /> },
   };
   const spanClass = { full: 'lg:col-span-3', wide: 'lg:col-span-2', normal: '' } as const;
-  // La vista (generale, spese, entrate) filtra i riquadri senza toccare ordine e visibilità salvati.
-  const shown = widgetsForView(visibleWidgets(layout), view);
+  const shown = visibleWidgets(layout);
 
   return (
     <div className="space-y-4">
@@ -125,7 +127,11 @@ function DashboardView({
       </div>
 
       {customizing && (
-        <CustomizeDashboardModal layout={layout} onClose={() => onCustomizingChange(false)} />
+        <CustomizeDashboardModal
+          layout={layout}
+          view={view}
+          onClose={() => onCustomizingChange(false)}
+        />
       )}
     </div>
   );

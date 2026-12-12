@@ -1,13 +1,14 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useData } from '../../app/DataProvider';
 import {
-  DEFAULT_LAYOUT,
-  LAYOUT_META_KEY,
+  defaultLayout,
   isDefaultLayout,
+  layoutMetaKey,
   moveWidgetTo,
   serializeLayout,
   setWidgetHidden,
   type DashboardLayout,
+  type DashboardView,
   type WidgetId,
 } from '../../domain/dashboardLayout';
 import { userMessage } from '../../ui/errors';
@@ -26,9 +27,11 @@ const t = strings.dashboard.customize;
  */
 export function CustomizeDashboardModal({
   layout,
+  view,
   onClose,
 }: {
   layout: DashboardLayout;
+  view: DashboardView;
   onClose: () => void;
 }) {
   const { save } = useData();
@@ -43,7 +46,7 @@ export function CustomizeDashboardModal({
     setBusy(true);
     setError(null);
     try {
-      await save({ meta: { [LAYOUT_META_KEY]: serializeLayout(draft) } });
+      await save({ meta: { [layoutMetaKey(view)]: serializeLayout(draft) } });
       notify(t.saved);
       onClose();
     } catch (e) {
@@ -88,7 +91,9 @@ export function CustomizeDashboardModal({
   return (
     <Modal title={t.title} onClose={onClose}>
       <div>
-        <h2 className="mb-1 text-lg font-semibold">{t.title}</h2>
+        <h2 className="mb-1 text-lg font-semibold">
+          {t.title}: {strings.dashboard.views[view]}
+        </h2>
         <p className="mb-3 text-sm text-muted">{t.intro}</p>
         {error && (
           <p role="alert" className={`${alertClass} mb-3`}>
@@ -153,8 +158,8 @@ export function CustomizeDashboardModal({
           <button
             type="button"
             className={secondaryButtonClass}
-            disabled={busy || isDefaultLayout(draft)}
-            onClick={() => setDraft(DEFAULT_LAYOUT)}
+            disabled={busy || isDefaultLayout(draft, view)}
+            onClick={() => setDraft(defaultLayout(view))}
           >
             {t.reset}
           </button>

@@ -1,9 +1,11 @@
-import { Link } from 'react-router';
+import { useNavigate } from 'react-router';
 import {
   Bar,
   BarChart,
   Cell,
   CartesianGrid,
+  LabelList,
+  Legend,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -11,7 +13,6 @@ import {
   YAxis,
 } from 'recharts';
 import type { Category } from '../../data/schema';
-import { percentOf } from '../../domain/dashboard';
 import { UNCATEGORIZED } from '../../domain/ledger';
 import { formatMoney } from '../../domain/money';
 import { Card, EmptyState } from '../../ui/Card';
@@ -34,50 +35,211 @@ type Kind = 'expense' | 'income';
 
 /** Quante categorie mostrare in ogni classifica. */
 const TOP = 5;
+/** Quanti mesi mostrare nelle classifiche a colonne. */
+const MONTHS = 12;
 
 const colorOf = (kind: Kind): string =>
   kind === 'expense' ? chartColors.expense : chartColors.income;
 
-/**
- * Mese per mese, in ordine di calendario (così si legge l'andamento): la colonna del mese più alto
- * è piena e scritta in alto, le altre sono tenui. Una linea tratteggiata segna la media.
- */
-function MonthsChart({ model, kind }: { model: OverviewModel; kind: Kind }) {
-  const ranked = model.ranking.months[kind];
-  const top = ranked[0];
-  if (!top) return null;
-  const average = Math.round(ranked.reduce((sum, m) => sum + m.amountMinor, 0) / ranked.length);
-  const rows = model.months.map((m) => ({
-    month: m.month,
-    label: formatMonthShort(`${m.month}-01`),
-    amount: kind === 'expense' ? m.expenseMinor : m.incomeMinor,
-  }));
-  const color = colorOf(kind);
-  const topName = formatMonthLabel(top.month);
+interface BarRow {
+  key: string;
+  label: string;
+  amount: number;
+  /** Apre i movimenti collegati quando si tocca la colonna. */
+  open?: () => void;
+}
 
+const shorten = (text: string, max = 9): string =>
+  text.length > max ? `${text.slice(0, max - 1)}…` : text;
+
+/**
+ * Classifica a colonne verticali: dalla più alta alla più bassa, da sinistra a destra. La prima è
+ * piena, le altre tenui; l'importo sta sopra ogni colonna. Una linea tratteggiata segna la media.
+ */
+function RankingBars({
+  rows,
+  color,
+  name,
+  average,
+  tableHeader,
+}: {
+  rows: BarRow[];
+  color: string;
+  name: string;
+  average?: number;
+  tableHeader: string;
+}) {
   return (
-    <section aria-label={t[kind].months}>
-      <h3 className="text-sm font-semibold">{t[kind].months}</h3>
-      <p className="mt-1 text-sm">
-        {t[kind].topMonth}: <strong>{topName}</strong> ·{' '}
-        <strong>{formatMoney(top.amountMinor)}</strong>{' '}
-        <Link
-          to="/movimenti"
-          state={monthLinkState(top.month, topName, kind)}
-          className="whitespace-nowrap text-accent underline"
-        >
-          {t.openMovements}
-        </Link>
-      </p>
-      <div role="img" aria-label={t.chartLabel(t[kind].months)} className="mt-2 h-52">
+    <div>
+      <div role="img" aria-label={t.chartLabel(name)} className="h-56">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={rows} margin={{ left: 0, right: 8, top: 16 }}>
+          <BarChart data={rows} margin={{ left: 0, right: 4, top: 22 }}>
             <CartesianGrid stroke={chartColors.grid} strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="label"
               tick={{ fontSize: 12, fill: chartColors.axis }}
               stroke={chartColors.grid}
-              minTickGap={8}
+              interval={0}
+              tickFormatter={(value) => shorten(String(value))}
+            />
+            <YAxis hide />
+            <Tooltip
+              {...tooltipStyle}
+              cursor={{ fill: 'transparent' }}
+              formatter={(value) => formatMoney(Number(value))}
+            />
+            {average !== undefined && (
+              <ReferenceLine
+                y={average}
+                stroke={chartColors.axis}
+                strokeDasharray="4 4"
+                label={{
+                  value: t.average,
+                  position: 'insideTopRight',
+                  fontSize: 11,
+                  fill: chartColors.axis,
+                }}
+              />
+            )}
+            <Bar
+              dataKey="amount"
+              name={name}
+              radius={[6, 6, 0, 0]}
+              isAnimationActive={false}
+              cursor={rows.some((r) => r.open) ? 'pointer' : 'default'}
+              onClick={(_bar, index) => rows[index]?.open?.()}
+            >
+              {rows.map((row, index) => (
+                <Cell key={row.key} fill={color} fillOpacity={index === 0 ? 1 : 0.5} />
+              ))}
+              <LabelList
+                dataKey="amount"
+                position="top"
+                fontSize={11}
+                fill={chartColors.axis}
+                formatter={(value) => formatEuroCompact(Number(value))}
+              />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <DataTable
+        headers={[strings.dashboard.table.month, tableHeader]}
+        rows={rows.map((r) => [r.label, formatMoney(r.amount)])}
+      />
+    </div>
+  );
+}
+
+/** Mesi dal più alto al più basso (spese o entrate), il primo evidenziato. */
+function MonthsRanking({ model, kind }: { model: OverviewModel; kind: Kind }) {
+  const navigate = useNavigate();
+  const ranked = model.ranking.months[kind].slice(0, MONTHS);
+  const top = ranked[0];
+  if (!top) return null;
+  const average = Math.round(
+    model.ranking.months[kind].reduce((sum, m) => sum + m.amountMinor, 0) /
+      model.ranking.months[kind].length,
+  );
+  const rows: BarRow[] = ranked.map((m) => {
+    const name = formatMonthLabel(m.month);
+    return {
+      key: m.month,
+      label: formatMonthShort(`${m.month}-01`),
+      amount: m.amountMinor,
+      open: () => navigate('/movimenti', { state: monthLinkState(m.month, name, kind) }),
+    };
+  });
+  return (
+    <section aria-label={t[kind].months}>
+      <h3 className="text-sm font-semibold">{t[kind].months}</h3>
+      <p className="mb-1 text-sm">
+        {t[kind].topMonth}: <strong>{formatMonthLabel(top.month)}</strong> ·{' '}
+        <strong>{formatMoney(top.amountMinor)}</strong>
+      </p>
+      <RankingBars
+        rows={rows}
+        color={colorOf(kind)}
+        name={t[kind].months}
+        average={average}
+        tableHeader={t[kind].months}
+      />
+    </section>
+  );
+}
+
+/** Categorie dalla più alta: colonne verticali; toccandone una si aprono i movimenti. */
+function CategoryRanking({
+  title,
+  kind,
+  model,
+  categories,
+}: {
+  title: string;
+  kind: Kind;
+  model: OverviewModel;
+  categories: readonly Category[];
+}) {
+  const navigate = useNavigate();
+  const ranked = model.ranking.categories[kind].slice(0, TOP);
+  const rows: BarRow[] = ranked.map((r) => {
+    const category = categories.find((c) => c.id === r.categoryId);
+    const name =
+      r.categoryId === UNCATEGORIZED || !category
+        ? strings.dashboard.categories.uncategorized
+        : categoryPath(category, categories);
+    return {
+      key: r.categoryId,
+      label: name,
+      amount: r.amountMinor,
+      open: () =>
+        navigate('/movimenti', {
+          state: categoryLinkState({ name, categoryIds: [r.categoryId] }, kind),
+        }),
+    };
+  });
+  return (
+    <section aria-label={title}>
+      <h3 className="text-sm font-semibold">{title}</h3>
+      {rows.length === 0 ? (
+        <p className="py-3 text-sm text-muted">{t.empty}</p>
+      ) : (
+        <RankingBars rows={rows} color={colorOf(kind)} name={title} tableHeader={title} />
+      )}
+    </section>
+  );
+}
+
+/**
+ * Mesi messi a confronto: per ogni mese la colonna delle entrate e quella delle spese, in classifica
+ * dal mese in cui si risparmia di più a quello in cui si risparmia di meno.
+ */
+function CompareMonths({ model }: { model: OverviewModel }) {
+  const rows = model.months
+    .filter((m) => m.incomeMinor !== 0 || m.expenseMinor !== 0)
+    .map((m) => ({
+      month: m.month,
+      label: formatMonthShort(`${m.month}-01`),
+      income: m.incomeMinor,
+      expense: m.expenseMinor,
+      net: m.incomeMinor - m.expenseMinor,
+    }))
+    .sort((a, b) => b.net - a.net || b.month.localeCompare(a.month))
+    .slice(0, MONTHS);
+  if (rows.length === 0) return null;
+  return (
+    <section aria-label={t.compareMonths}>
+      <h3 className="text-sm font-semibold">{t.compareMonths}</h3>
+      <p className="mb-1 text-sm text-muted">{t.compareMonthsHint}</p>
+      <div role="img" aria-label={t.chartLabel(t.compareMonths)} className="h-56">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={rows} margin={{ left: 0, right: 4, top: 8 }}>
+            <CartesianGrid stroke={chartColors.grid} strokeDasharray="3 3" vertical={false} />
+            <XAxis
+              dataKey="label"
+              tick={{ fontSize: 12, fill: chartColors.axis }}
+              stroke={chartColors.grid}
+              interval={0}
             />
             <YAxis
               width={52}
@@ -90,111 +252,38 @@ function MonthsChart({ model, kind }: { model: OverviewModel; kind: Kind }) {
               cursor={{ fill: 'transparent' }}
               formatter={(value) => formatMoney(Number(value))}
             />
-            <ReferenceLine
-              y={average}
-              stroke={chartColors.axis}
-              strokeDasharray="4 4"
-              label={{
-                value: t.average,
-                position: 'insideTopLeft',
-                fontSize: 11,
-                fill: chartColors.axis,
-              }}
-            />
+            <Legend />
             <Bar
-              dataKey="amount"
-              name={t[kind].months}
+              dataKey="income"
+              name={t.income.short}
+              fill={chartColors.income}
               radius={[6, 6, 0, 0]}
               isAnimationActive={false}
-            >
-              {rows.map((row) => (
-                <Cell
-                  key={row.month}
-                  fill={color}
-                  fillOpacity={row.month === top.month ? 1 : 0.4}
-                />
-              ))}
-            </Bar>
+            />
+            <Bar
+              dataKey="expense"
+              name={t.expense.short}
+              fill={chartColors.expense}
+              radius={[6, 6, 0, 0]}
+              isAnimationActive={false}
+            />
           </BarChart>
         </ResponsiveContainer>
       </div>
       <DataTable
-        headers={[strings.dashboard.table.month, t[kind].months]}
-        rows={rows.map((r) => [r.label, formatMoney(r.amount)])}
+        headers={[
+          strings.dashboard.table.month,
+          t.income.short,
+          t.expense.short,
+          strings.overview.kpi.savings,
+        ]}
+        rows={rows.map((r) => [
+          r.label,
+          formatMoney(r.income),
+          formatMoney(r.expense),
+          signedMoney(r.net),
+        ])}
       />
-    </section>
-  );
-}
-
-/**
- * Categorie dal più alto, una per riga: posizione, nome, barra lunga quanto la quota sul totale e
- * importo con la percentuale. Ogni riga apre i movimenti. Il primo ha la barra piena.
- */
-function CategoryBars({
-  title,
-  kind,
-  model,
-  categories,
-}: {
-  title: string;
-  kind: Kind;
-  model: OverviewModel;
-  categories: readonly Category[];
-}) {
-  const total = kind === 'expense' ? model.flow.expenseMinor : model.flow.incomeMinor;
-  const rows = model.ranking.categories[kind].slice(0, TOP);
-  const color = colorOf(kind);
-  return (
-    <section aria-label={title}>
-      <h3 className="mb-1 text-sm font-semibold">{title}</h3>
-      {rows.length === 0 ? (
-        <p className="py-3 text-sm text-muted">{t.empty}</p>
-      ) : (
-        <ol>
-          {rows.map((r, index) => {
-            const category = categories.find((c) => c.id === r.categoryId);
-            const name =
-              r.categoryId === UNCATEGORIZED || !category
-                ? strings.dashboard.categories.uncategorized
-                : categoryPath(category, categories);
-            const share = percentOf(r.amountMinor, total);
-            return (
-              <li key={r.categoryId}>
-                <Link
-                  to="/movimenti"
-                  state={categoryLinkState({ name, categoryIds: [r.categoryId] }, kind)}
-                  aria-label={strings.dashboard.categories.openMovements(name)}
-                  className="-mx-2 block rounded-lg px-2 py-2 text-fg no-underline hover:bg-surface-2"
-                >
-                  <span className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="min-w-0 truncate">
-                      <span className="mr-2 text-muted">{index + 1}</span>
-                      <span className="font-medium">{name}</span>
-                    </span>
-                    <span className="shrink-0">
-                      <strong>{formatMoney(r.amountMinor)}</strong>{' '}
-                      <span className="text-muted">{share}%</span>
-                    </span>
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="mt-1.5 block h-2 w-full overflow-hidden rounded-full bg-line"
-                  >
-                    <span
-                      className="block h-full rounded-full"
-                      style={{
-                        width: `${Math.max(share, 2)}%`,
-                        backgroundColor: color,
-                        opacity: index === 0 ? 1 : 0.55,
-                      }}
-                    />
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
-      )}
     </section>
   );
 }
@@ -248,15 +337,16 @@ export function RankingCard({
         {empty ? (
           <EmptyState message={t.empty} />
         ) : (
-          <div className="space-y-5">
-            <div className="grid gap-5 sm:grid-cols-2">
-              <CategoryBars
+          <div className="space-y-6">
+            <CompareMonths model={model} />
+            <div className="grid gap-6 sm:grid-cols-2">
+              <CategoryRanking
                 title={t.expense.categories}
                 kind="expense"
                 model={model}
                 categories={categories}
               />
-              <CategoryBars
+              <CategoryRanking
                 title={t.income.categories}
                 kind="income"
                 model={model}
@@ -278,8 +368,8 @@ export function RankingCard({
         <EmptyState message={t.empty} />
       ) : (
         <div className="space-y-6">
-          <MonthsChart model={model} kind={kind} />
-          <CategoryBars
+          <MonthsRanking model={model} kind={kind} />
+          <CategoryRanking
             title={t[kind].categories}
             kind={kind}
             model={model}

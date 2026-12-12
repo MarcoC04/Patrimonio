@@ -47,15 +47,19 @@ export const strings = {
     },
     ranking: {
       compareTitle: 'Classifica: spese e entrate a confronto',
+      compareMonths: 'Mesi a confronto: entrate e spese',
+      compareMonthsHint: 'Dal mese in cui risparmi di più a quello in cui risparmi di meno.',
       expense: {
         title: 'Classifica delle spese',
         months: 'Spese mese per mese',
+        short: 'Spese',
         topMonth: 'Mese più caro',
         categories: 'Dove spendi di più',
       },
       income: {
         title: 'Classifica delle entrate',
         months: 'Entrate mese per mese',
+        short: 'Entrate',
         topMonth: 'Mese migliore',
         categories: 'Da dove arrivano i soldi',
       },
@@ -287,7 +291,7 @@ export const strings = {
       hint: 'Scegli quali riquadri vedere e in che ordine.',
       title: 'Personalizza la dashboard',
       intro:
-        'Spunta i riquadri da mostrare e trascina le maniglie per cambiarne l’ordine (da tastiera: frecce su e giù sulla maniglia). La scelta vale su tutti i tuoi dispositivi.',
+        'Spunta i riquadri da mostrare e trascina le maniglie per cambiarne l’ordine (da tastiera: frecce su e giù sulla maniglia). Ogni vista (Generale, Spese, Entrate) ha il suo ordine. La scelta vale su tutti i tuoi dispositivi.',
       drag: (name: string) => `Trascina per spostare: ${name}`,
       show: 'Mostra',
       hiddenTag: 'nascosto',

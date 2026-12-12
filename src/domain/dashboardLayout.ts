@@ -21,6 +21,30 @@ export const WIDGET_IDS = [
 
 export type WidgetId = (typeof WIDGET_IDS)[number];
 
+/** Vista della Dashboard: tutto, solo le spese o solo le entrate. */
+export const DASHBOARD_VIEWS = ['general', 'expenses', 'income'] as const;
+export type DashboardView = (typeof DASHBOARD_VIEWS)[number];
+
+/**
+ * Riquadri di ogni vista. Generale: patrimonio, conti e il confronto entrate/spese; Spese ed
+ * Entrate: il dettaglio di una sola cosa (spese per categoria o azienda, classifica, ecc.).
+ */
+const VIEW_WIDGETS: Record<DashboardView, readonly WidgetId[]> = {
+  general: [
+    'wealth',
+    'wealthDonut',
+    'trend',
+    'drivers',
+    'kpis',
+    'flow',
+    'ranking',
+    'accounts',
+    'investments',
+  ],
+  expenses: ['expenses', 'month', 'ranking'],
+  income: ['income', 'month', 'ranking'],
+};
+
 export interface DashboardLayout {
   /** Tutti i riquadri, nell'ordine scelto (anche quelli nascosti). */
   order: WidgetId[];
@@ -40,23 +64,27 @@ const isWidgetId = (value: unknown): value is WidgetId =>
  * sconosciuti (di una versione futura o passata) ignorati; riquadri nuovi, mancanti nella scelta,
  * messi in coda e visibili, così un aggiornamento dell'app non li nasconde.
  */
-export function parseLayout(raw: string | undefined): DashboardLayout {
-  if (!raw) return { order: [...DEFAULT_LAYOUT.order], hidden: [] };
+export function parseLayout(raw: string | undefined, view?: DashboardView): DashboardLayout {
+  const ids: readonly WidgetId[] = view ? VIEW_WIDGETS[view] : WIDGET_IDS;
+  const initial = (): DashboardLayout => ({ order: [...ids], hidden: [] });
+  if (!raw) return initial();
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
     // Valore scritto a mano o rovinato: si riparte dall'ordine iniziale invece di bloccare l'app.
-    return { order: [...DEFAULT_LAYOUT.order], hidden: [] };
+    return initial();
   }
-  if (typeof parsed !== 'object' || parsed === null) {
-    return { order: [...DEFAULT_LAYOUT.order], hidden: [] };
-  }
+  if (typeof parsed !== 'object' || parsed === null) return initial();
   const { order, hidden } = parsed as { order?: unknown; hidden?: unknown };
-  const known = Array.isArray(order) ? order.filter(isWidgetId) : [];
+  const known = Array.isArray(order)
+    ? order.filter((id): id is WidgetId => isWidgetId(id) && ids.includes(id))
+    : [];
   const unique = known.filter((id, index) => known.indexOf(id) === index);
-  const missing = WIDGET_IDS.filter((id) => !unique.includes(id));
-  const hiddenIds = Array.isArray(hidden) ? hidden.filter(isWidgetId) : [];
+  const missing = ids.filter((id) => !unique.includes(id));
+  const hiddenIds = Array.isArray(hidden)
+    ? hidden.filter((id): id is WidgetId => isWidgetId(id) && ids.includes(id))
+    : [];
   return {
     order: [...unique, ...missing],
     hidden: hiddenIds.filter((id, index) => hiddenIds.indexOf(id) === index),
@@ -113,36 +141,25 @@ export function visibleWidgets(layout: DashboardLayout): WidgetId[] {
   return layout.order.filter((id) => !layout.hidden.includes(id));
 }
 
-export function isDefaultLayout(layout: DashboardLayout): boolean {
+export function isDefaultLayout(layout: DashboardLayout, view?: DashboardView): boolean {
+  const initial = defaultLayout(view);
   return (
-    layout.hidden.length === 0 &&
-    layout.order.every((id, index) => id === DEFAULT_LAYOUT.order[index])
+    layout.hidden.length === 0 && layout.order.every((id, index) => id === initial.order[index])
   );
 }
 
-/** Vista della Dashboard: tutto, solo le spese o solo le entrate. */
-export const DASHBOARD_VIEWS = ['general', 'expenses', 'income'] as const;
-export type DashboardView = (typeof DASHBOARD_VIEWS)[number];
+/** Ordine iniziale dei riquadri di una vista (senza vista: tutti). */
+export function defaultLayout(view?: DashboardView): DashboardLayout {
+  return { order: [...(view ? VIEW_WIDGETS[view] : WIDGET_IDS)], hidden: [] };
+}
 
 /**
- * Riquadri di ogni vista. Generale: patrimonio, conti e il confronto entrate/spese; Spese ed
- * Entrate: il dettaglio di una sola cosa (spese per categoria o azienda, classifica, ecc.).
+ * Chiave di `_meta` dove si salva la scelta di ogni vista: ogni vista ha ordine e riquadri
+ * nascosti propri (Generale usa la chiave storica).
  */
-const VIEW_WIDGETS: Record<DashboardView, readonly WidgetId[]> = {
-  general: [
-    'wealth',
-    'wealthDonut',
-    'trend',
-    'drivers',
-    'kpis',
-    'flow',
-    'ranking',
-    'accounts',
-    'investments',
-  ],
-  expenses: ['expenses', 'month', 'ranking'],
-  income: ['income', 'month', 'ranking'],
-};
+export function layoutMetaKey(view: DashboardView): string {
+  return view === 'general' ? LAYOUT_META_KEY : `${LAYOUT_META_KEY}_${view}`;
+}
 
 /** Toglie dai riquadri visibili quelli che la vista scelta non prevede; l'ordine non cambia. */
 export function widgetsForView(ids: readonly WidgetId[], view: DashboardView): WidgetId[] {

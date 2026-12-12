@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_LAYOUT,
+  LAYOUT_META_KEY,
+  defaultLayout,
+  layoutMetaKey,
   WIDGET_IDS,
   isDefaultLayout,
   moveWidget,
@@ -128,5 +131,26 @@ describe('widgetsForView', () => {
       );
       expect(seen).toBe(true);
     }
+  });
+});
+
+describe('layout per vista', () => {
+  it('ogni vista ha solo i propri riquadri, nello stesso ordine in Spese ed Entrate', () => {
+    expect(parseLayout(undefined, 'expenses').order).toEqual(['expenses', 'month', 'ranking']);
+    expect(parseLayout(undefined, 'income').order).toEqual(['income', 'month', 'ranking']);
+  });
+
+  it('ignora i riquadri di altre viste e aggiunge in coda quelli mancanti', () => {
+    const raw = JSON.stringify({ order: ['ranking', 'kpis', 'income'], hidden: ['kpis', 'month'] });
+    const layout = parseLayout(raw, 'income');
+    expect(layout.order).toEqual(['ranking', 'income', 'month']);
+    expect(layout.hidden).toEqual(['month']);
+  });
+
+  it('chiavi diverse per vista, Generale con quella storica; ripristino per vista', () => {
+    expect(layoutMetaKey('general')).toBe(LAYOUT_META_KEY);
+    expect(layoutMetaKey('expenses')).not.toBe(layoutMetaKey('income'));
+    expect(isDefaultLayout(defaultLayout('income'), 'income')).toBe(true);
+    expect(isDefaultLayout(moveWidget(defaultLayout('income'), 'month', -1), 'income')).toBe(false);
   });
 });
