@@ -11,9 +11,9 @@ export const WIDGET_IDS = [
   'drivers',
   'kpis',
   'expenses',
+  'income',
   'month',
   'flow',
-  'income',
   'ranking',
   'accounts',
   'investments',
@@ -129,9 +129,19 @@ export type DashboardView = (typeof DASHBOARD_VIEWS)[number];
  * Entrate: il dettaglio di una sola cosa (spese per categoria o azienda, classifica, ecc.).
  */
 const VIEW_WIDGETS: Record<DashboardView, readonly WidgetId[]> = {
-  general: ['wealth', 'wealthDonut', 'trend', 'drivers', 'kpis', 'flow', 'accounts', 'investments'],
+  general: [
+    'wealth',
+    'wealthDonut',
+    'trend',
+    'drivers',
+    'kpis',
+    'flow',
+    'ranking',
+    'accounts',
+    'investments',
+  ],
   expenses: ['expenses', 'month', 'ranking'],
-  income: ['income', 'ranking'],
+  income: ['income', 'month', 'ranking'],
 };
 
 /** Toglie dai riquadri visibili quelli che la vista scelta non prevede; l'ordine non cambia. */

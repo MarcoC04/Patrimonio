@@ -86,6 +86,7 @@ export interface OverviewModel {
   incomeMerchants: Merchant[];
   uncategorized: number;
   monthCmp: MonthComparison;
+  incomeMonthCmp: MonthComparison;
   balances: AccountBalance[];
   positions: PositionSummary[];
   /** Valute senza cambio e asset senza prezzo: esclusi dai totali, da segnalare. */
@@ -215,6 +216,7 @@ export function buildOverview({
     incomeMerchants: topMerchants(txs, range, accountIds, MAX_MERCHANTS, 'income'),
     uncategorized: uncategorizedCount(txs, range, accountIds),
     monthCmp: monthComparison(txs, today, accountIds),
+    incomeMonthCmp: monthComparison(txs, today, accountIds, 'income'),
     balances,
     positions,
     missing: [...missing].sort(),

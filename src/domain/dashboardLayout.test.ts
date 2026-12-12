@@ -100,7 +100,7 @@ describe('moveWidgetTo', () => {
 });
 
 describe('widgetsForView', () => {
-  it('Generale: patrimonio, conti e confronto entrate/spese; non i dettagli di sole spese o entrate', () => {
+  it('Generale: patrimonio, conti e confronto entrate/spese; con la classifica a confronto', () => {
     expect(widgetsForView(DEFAULT_LAYOUT.order, 'general')).toEqual([
       'wealth',
       'wealthDonut',
@@ -108,15 +108,16 @@ describe('widgetsForView', () => {
       'drivers',
       'kpis',
       'flow',
+      'ranking',
       'accounts',
       'investments',
     ]);
   });
 
-  it('Spese ed Entrate mostrano solo il proprio dettaglio, nell ordine scelto', () => {
+  it('Spese ed Entrate hanno gli stessi tipi di riquadro, nell ordine scelto', () => {
     const ids = DEFAULT_LAYOUT.order;
     expect(widgetsForView(ids, 'expenses')).toEqual(['expenses', 'month', 'ranking']);
-    expect(widgetsForView(ids, 'income')).toEqual(['income', 'ranking']);
+    expect(widgetsForView(ids, 'income')).toEqual(['income', 'month', 'ranking']);
     expect(widgetsForView(['ranking', 'income', 'kpis'], 'income')).toEqual(['ranking', 'income']);
   });
 

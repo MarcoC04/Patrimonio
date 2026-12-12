@@ -337,37 +337,49 @@ export function BreakdownCard({
   );
 }
 
-/** Spese del mese in corso a confronto con il mese scorso (al posto del budget, non ancora disponibile). */
-export function MonthCard({ model }: { model: OverviewModel }) {
-  const { currentMinor, previousToDateMinor, previousFullMinor } = model.monthCmp;
+/**
+ * Spese (o entrate) del mese in corso a confronto con il mese scorso (al posto del budget, non
+ * ancora disponibile). Per le spese salire è un male, per le entrate un bene.
+ */
+export function MonthCard({ model, kind }: { model: OverviewModel; kind: 'expense' | 'income' }) {
+  const text = t.month[kind];
+  const { currentMinor, previousToDateMinor, previousFullMinor } =
+    kind === 'expense' ? model.monthCmp : model.incomeMonthCmp;
   const percent = previousFullMinor > 0 ? percentOf(currentMinor, previousFullMinor) : 0;
   const over = previousFullMinor > 0 && currentMinor > previousFullMinor;
+  const ringColor =
+    kind === 'expense'
+      ? over
+        ? chartColors.expense
+        : chartColors.accent
+      : over
+        ? chartColors.income
+        : chartColors.accent;
   return (
-    <Card title={t.month.title} description={t.month.note}>
+    <Card title={text.title} description={t.month.note}>
       {currentMinor === 0 && previousFullMinor === 0 ? (
-        <EmptyState message={t.month.empty} />
+        <EmptyState message={text.empty} />
       ) : (
         <div className="flex flex-col items-center gap-3">
-          <Ring
-            percent={percent}
-            color={over ? chartColors.expense : chartColors.accent}
-            label={t.month.ring(percent)}
-          >
+          <Ring percent={percent} color={ringColor} label={text.ring(percent)}>
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-muted">
-                {t.month.title}
+                {text.title}
               </p>
               <p className="text-xl font-bold">{formatMoney(currentMinor)}</p>
               {previousFullMinor > 0 && (
-                <p className="text-xs text-muted">{t.month.percentOfLast(percent)}</p>
+                <p className="text-xs text-muted">{text.percentOfLast(percent)}</p>
               )}
             </div>
           </Ring>
           <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
-            <DeltaBadge change={changeOf(currentMinor, previousToDateMinor)} goodWhen="down" />
-            <span className="text-muted">{t.month.vsSameDay}</span>
+            <DeltaBadge
+              change={changeOf(currentMinor, previousToDateMinor)}
+              goodWhen={kind === 'expense' ? 'down' : 'up'}
+            />
+            <span className="text-muted">{text.vsSameDay}</span>
           </div>
-          <p className="text-sm text-muted">{t.month.lastMonth(formatMoney(previousFullMinor))}</p>
+          <p className="text-sm text-muted">{text.lastMonth(formatMoney(previousFullMinor))}</p>
         </div>
       )}
     </Card>

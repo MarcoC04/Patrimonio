@@ -378,6 +378,21 @@ describe('monthComparison', () => {
       previousFullMinor: 14000,
     });
   });
+
+  it('con "income" confronta le entrate, senza spese né giroconti', () => {
+    const txs = [
+      tx('A', '2026-10-10', 300000), // stipendio di ottobre
+      tx('A', '2026-09-10', 280000), // stipendio di settembre, prima del giorno 15
+      tx('A', '2026-09-25', 20000), // rimborso dopo il giorno 15: solo nel mese intero
+      tx('A', '2026-10-05', -4000), // spesa: non conta
+      tx('A', '2026-10-06', 9000, 'Giro', 'transfer', 'g'), // giroconto: non conta
+    ];
+    expect(monthComparison(txs, '2026-10-15', [], 'income')).toEqual({
+      currentMinor: 300000,
+      previousToDateMinor: 280000,
+      previousFullMinor: 300000,
+    });
+  });
 });
 
 describe('monthlySavings', () => {

@@ -349,11 +349,12 @@ export interface MonthComparison {
   previousFullMinor: number;
 }
 
-/** Spese del mese in corso a confronto con il mese scorso (giroconti esclusi). */
+/** Spese (o entrate) del mese in corso a confronto con il mese scorso (giroconti esclusi). */
 export function monthComparison(
   transactions: readonly FlowTx[],
   today: string,
   ids: readonly string[],
+  direction: 'expense' | 'income' = 'expense',
 ): MonthComparison {
   const monthStart = `${today.slice(0, 7)}-01`;
   const prevStart = addMonthsIso(monthStart, -1);
@@ -362,8 +363,12 @@ export function monthComparison(
   const spend = (from: string, to: string) =>
     sumMinor(
       inRange(inScope(transactions, ids), { from, to })
-        .filter((t) => !isTransfer(t) && t.amount_base_minor < 0)
-        .map((t) => -t.amount_base_minor),
+        .filter(
+          (t) =>
+            !isTransfer(t) &&
+            (direction === 'expense' ? t.amount_base_minor < 0 : t.amount_base_minor > 0),
+        )
+        .map((t) => Math.abs(t.amount_base_minor)),
     );
   return {
     currentMinor: spend(monthStart, today),

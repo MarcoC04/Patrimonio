@@ -77,20 +77,17 @@ function DashboardView({
         />
       ),
     },
-    month: { span: 'normal', node: <MonthCard model={model} /> },
+    month: {
+      span: 'normal',
+      node: <MonthCard model={model} kind={view === 'income' ? 'income' : 'expense'} />,
+    },
     flow: { span: 'wide', node: <MonthlyCard model={model} /> },
     ranking: {
       span: 'wide',
-      node: (
-        <RankingCard
-          model={model}
-          categories={data.categories}
-          kind={view === 'income' ? 'income' : 'expense'} // visibile solo in Spese ed Entrate
-        />
-      ),
+      node: <RankingCard model={model} categories={data.categories} view={view} />,
     },
     income: {
-      span: 'normal',
+      span: 'wide',
       node: (
         <BreakdownCard
           title={t.income.title}
