@@ -48,13 +48,11 @@ import { compareDecimals } from '../../domain/decimal';
 
 const MAX_CATEGORY_ROWS = 6;
 const MAX_MERCHANTS = 5;
-const MAX_RANKING = 10;
-
-/** Per spese e per entrate: i mesi, le (sotto)categorie e le aziende dal più alto. */
+const MAX_RANKING = 6;
+/** Per spese e per entrate: i mesi e le (sotto)categorie dal più alto. */
 export interface Ranking {
   months: Record<'expense' | 'income', RankedMonth[]>;
   categories: Record<'expense' | 'income', RankedCategory[]>;
-  merchants: Record<'expense' | 'income', Merchant[]>;
 }
 
 export interface AccountBalance {
@@ -197,10 +195,6 @@ export function buildOverview({
       categories: {
         expense: rankCategories(txs, range, accountIds, 'expense', MAX_RANKING),
         income: rankCategories(txs, range, accountIds, 'income', MAX_RANKING),
-      },
-      merchants: {
-        expense: topMerchants(txs, range, accountIds, MAX_RANKING),
-        income: topMerchants(txs, range, accountIds, MAX_RANKING, 'income'),
       },
     },
     flow,

@@ -85,7 +85,7 @@ function DashboardView({
         <RankingCard
           model={model}
           categories={data.categories}
-          fixedKind={view === 'expenses' ? 'expense' : view === 'income' ? 'income' : null}
+          kind={view === 'income' ? 'income' : 'expense'}
         />
       ),
     },
