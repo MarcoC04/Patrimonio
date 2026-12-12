@@ -55,6 +55,9 @@ export const strings = {
       expense: 'Spese',
       income: 'Entrate',
       empty: 'Nessun movimento nel periodo scelto.',
+      average: 'media',
+      showList: 'Mostra l’elenco',
+      chartLabel: (n: number) => `Classifica a barre, ${n} voci dal più alto al più basso`,
       topExpenseMonth: (month: string, amount: string) => `Mese più caro: ${month} (${amount})`,
       topIncomeMonth: (month: string, amount: string) => `Mese migliore: ${month} (${amount})`,
       vsAverage: (percent: number) =>
