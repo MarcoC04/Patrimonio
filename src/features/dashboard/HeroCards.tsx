@@ -14,7 +14,7 @@ import { formatMoney } from '../../domain/money';
 import type { Account } from '../../data/schema';
 import { Card, EmptyState } from '../../ui/Card';
 import { DataTable } from '../../ui/DataTable';
-import { formatEuroCompact } from '../../ui/format';
+import { formatEuroCompact, signedMoney } from '../../ui/format';
 import { strings } from '../../ui/strings';
 import { chartColors, tooltipStyle } from '../../ui/theme';
 import { BigMoney, DeltaBadge, Sparkline } from '../../ui/widgets';
@@ -221,30 +221,52 @@ export function TrendCard({ model, hasAccounts }: { model: OverviewModel; hasAcc
   );
 }
 
-/** Variazione del patrimonio negli ultimi 7 giorni, 30 giorni e 12 mesi (sempre fino a oggi). */
-export function RecentCard({ model }: { model: OverviewModel }) {
+/**
+ * Da dove viene la variazione del patrimonio nel periodo: quanto dal risparmio (entrate meno
+ * spese) e quanto dal resto. Il resto è una differenza, non un dato osservato: lo dice il testo.
+ */
+export function DriversCard({ model }: { model: OverviewModel }) {
+  const { drivers } = model;
+  const rows = [
+    { key: 'savings', label: t.drivers.savings, amount: drivers.savingsMinor },
+    { key: 'other', label: t.drivers.other, amount: drivers.otherMinor },
+  ] as const;
+  const scale = Math.max(Math.abs(drivers.savingsMinor), Math.abs(drivers.otherMinor), 1);
   return (
-    <Card title={t.recent.title} description={t.recent.note}>
-      <ul className="grid grid-cols-1 gap-3">
-        {model.recent.map((item) => {
-          const up = item.change.deltaMinor >= 0;
-          return (
-            <li key={item.key} className="rounded-xl border border-line bg-surface-2 p-3">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted">
-                  {t.recent[item.key]}
-                </p>
-                <DeltaBadge change={item.change} />
-              </div>
-              <Sparkline
-                values={item.values}
-                color={up ? chartColors.income : chartColors.expense}
-                className="mt-2 h-9 w-full"
+    <Card title={t.drivers.title} description={sinceLabel(model)}>
+      <div className="mb-4 flex items-baseline justify-between gap-3">
+        <p className="text-sm text-muted">{t.drivers.total}</p>
+        <p
+          className={`text-xl font-bold ${drivers.totalMinor < 0 ? 'text-expense' : 'text-income'}`}
+        >
+          {signedMoney(drivers.totalMinor)}
+        </p>
+      </div>
+      <ul className="space-y-3">
+        {rows.map((row) => (
+          <li key={row.key}>
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span>{row.label}</span>
+              <strong className={row.amount < 0 ? 'text-expense' : 'text-income'}>
+                {signedMoney(row.amount)}
+              </strong>
+            </div>
+            <div
+              aria-hidden="true"
+              className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-line"
+            >
+              <div
+                className="h-full rounded-full"
+                style={{
+                  width: `${Math.round((Math.abs(row.amount) * 100) / scale)}%`,
+                  backgroundColor: row.amount < 0 ? chartColors.expense : chartColors.income,
+                }}
               />
-            </li>
-          );
-        })}
+            </div>
+          </li>
+        ))}
       </ul>
+      <p className="mt-3 text-xs text-muted">{t.drivers.otherHint}</p>
     </Card>
   );
 }

@@ -66,9 +66,9 @@ describe('moveWidget e setWidgetHidden', () => {
 
 describe('visibleWidgets e isDefaultLayout', () => {
   it('mostra i riquadri non nascosti nell ordine scelto', () => {
-    const layout = setWidgetHidden(moveWidget(DEFAULT_LAYOUT, 'wealth', 1), 'recent', true);
+    const layout = setWidgetHidden(moveWidget(DEFAULT_LAYOUT, 'wealth', 1), 'drivers', true);
     const shown = visibleWidgets(layout);
-    expect(shown).not.toContain('recent');
+    expect(shown).not.toContain('drivers');
     expect(shown.slice(0, 2)).toEqual(['wealthDonut', 'wealth']);
   });
 
@@ -110,8 +110,14 @@ describe('widgetsForView', () => {
 
   it('nelle viste ristrette restano solo i riquadri previsti, senza cambiare l ordine', () => {
     const ids = DEFAULT_LAYOUT.order;
-    expect(widgetsForView(ids, 'expenses')).toEqual(['kpis', 'expenses', 'month', 'flow']);
-    expect(widgetsForView(ids, 'income')).toEqual(['kpis', 'flow', 'income']);
+    expect(widgetsForView(ids, 'expenses')).toEqual([
+      'kpis',
+      'expenses',
+      'month',
+      'flow',
+      'ranking',
+    ]);
+    expect(widgetsForView(ids, 'income')).toEqual(['kpis', 'flow', 'income', 'ranking']);
     expect(widgetsForView(['flow', 'income', 'kpis'], 'income')).toEqual([
       'flow',
       'income',

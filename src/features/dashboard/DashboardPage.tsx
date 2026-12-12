@@ -18,8 +18,9 @@ import { useFilters } from '../filters/FiltersProvider';
 import { CustomizeDashboardModal } from './CustomizeDashboard';
 import { ViewSwitch, useDashboardView } from './ViewSwitch';
 import { BreakdownCard, KpiGrid, MonthCard, MonthlyCard } from './FlowCards';
-import { HeroCard, RecentCard, TrendCard, WealthDonutCard } from './HeroCards';
+import { DriversCard, HeroCard, TrendCard, WealthDonutCard } from './HeroCards';
 import { AccountsBalanceCard, InvestmentsOverviewCard } from './ListCards';
+import { RankingCard } from './RankingCard';
 import { buildOverview } from './overviewModel';
 import { useLatestRates } from './useLatestRates';
 
@@ -43,6 +44,7 @@ function DashboardView({
     () => buildOverview({ data, range, accountIds, rates: rates.rates, today }),
     [data, range, accountIds, rates.rates, today],
   );
+  const [view, setView] = useDashboardView();
   const layout = useMemo(() => parseLayout(data.meta[LAYOUT_META_KEY]), [data.meta]);
 
   // Larghezza di ogni riquadro su schermo grande (3 colonne); sul telefono sono tutti a tutta larghezza.
@@ -59,7 +61,7 @@ function DashboardView({
       span: 'wide',
       node: <TrendCard model={model} hasAccounts={model.accounts.length > 0} />,
     },
-    recent: { span: 'normal', node: <RecentCard model={model} /> },
+    drivers: { span: 'normal', node: <DriversCard model={model} /> },
     kpis: { span: 'full', node: <KpiGrid model={model} /> },
     expenses: {
       span: 'wide',
@@ -77,6 +79,16 @@ function DashboardView({
     },
     month: { span: 'normal', node: <MonthCard model={model} /> },
     flow: { span: 'wide', node: <MonthlyCard model={model} /> },
+    ranking: {
+      span: 'wide',
+      node: (
+        <RankingCard
+          model={model}
+          categories={data.categories}
+          fixedKind={view === 'expenses' ? 'expense' : view === 'income' ? 'income' : null}
+        />
+      ),
+    },
     income: {
       span: 'normal',
       node: (
@@ -95,7 +107,6 @@ function DashboardView({
     investments: { span: 'normal', node: <InvestmentsOverviewCard model={model} data={data} /> },
   };
   const spanClass = { full: 'lg:col-span-3', wide: 'lg:col-span-2', normal: '' } as const;
-  const [view, setView] = useDashboardView();
   // La vista (generale, spese, entrate) filtra i riquadri senza toccare ordine e visibilità salvati.
   const shown = widgetsForView(visibleWidgets(layout), view);
 

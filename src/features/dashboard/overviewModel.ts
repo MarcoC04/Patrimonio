@@ -16,11 +16,14 @@ import {
   monthlyFlowRange,
   monthlySavings,
   portfolioForAccounts,
+  rankCategories,
+  rankMonths,
   sampleDates,
   selectAccounts,
   topMerchants,
   uncategorizedCount,
   wealthByAccount,
+  wealthDrivers,
   wealthSeries,
   type Change,
   type FlowSummary,
@@ -28,6 +31,9 @@ import {
   type MonthComparison,
   type MonthFlow,
   type MonthSavings,
+  type RankedCategory,
+  type RankedMonth,
+  type WealthDrivers,
   type WealthPoint,
   type WealthSlice,
 } from '../../domain/overview';
@@ -42,11 +48,13 @@ import { compareDecimals } from '../../domain/decimal';
 
 const MAX_CATEGORY_ROWS = 6;
 const MAX_MERCHANTS = 5;
+const MAX_RANKING = 10;
 
-export interface RecentChange {
-  key: 'd7' | 'd30' | 'y1';
-  change: Change;
-  values: number[];
+/** Per spese e per entrate: i mesi, le (sotto)categorie e le aziende dal più alto. */
+export interface Ranking {
+  months: Record<'expense' | 'income', RankedMonth[]>;
+  categories: Record<'expense' | 'income', RankedCategory[]>;
+  merchants: Record<'expense' | 'income', Merchant[]>;
 }
 
 export interface AccountBalance {
@@ -66,7 +74,9 @@ export interface OverviewModel {
   wealthChange: Change;
   series: WealthPoint[];
   slices: WealthSlice[];
-  recent: RecentChange[];
+  /** Da dove viene la variazione del patrimonio: risparmio e resto. */
+  drivers: WealthDrivers;
+  ranking: Ranking;
   flow: FlowSummary;
   previousFlow: FlowSummary | null;
   months: MonthFlow[];
@@ -141,22 +151,6 @@ export function buildOverview({
 
   const split = wealthByAccount(accounts, txs, portfolio, asOf, rates);
 
-  // Andamento recente (indipendente dal periodo scelto, sempre fino a oggi)
-  const recent: RecentChange[] = (
-    [
-      ['d7', 7],
-      ['d30', 30],
-      ['y1', 365],
-    ] as const
-  ).map(([key, days]) => {
-    const from = addDaysIso(today, -days);
-    const { points } = wealthSeries(accounts, txs, portfolio, sampleDates(from, today), rates);
-    const values = points.map((p) => p.totalMinor);
-    const firstValue = values[0] ?? 0;
-    const lastValue = values[values.length - 1] ?? 0;
-    return { key, change: changeOf(lastValue, firstValue), values };
-  });
-
   const previous = previousRange(range);
   const flow = flowSummary(txs, range, accountIds);
   const previousFlow = previous ? flowSummary(txs, previous, accountIds) : null;
@@ -197,7 +191,18 @@ export function buildOverview({
     wealthChange: changeOf(wealth.totalMinor, baseline),
     series: trend.points,
     slices: split.slices,
-    recent,
+    drivers: wealthDrivers(wealth.totalMinor - baseline, flow.savingsMinor),
+    ranking: {
+      months: { expense: rankMonths(months, 'expense'), income: rankMonths(months, 'income') },
+      categories: {
+        expense: rankCategories(txs, range, accountIds, 'expense', MAX_RANKING),
+        income: rankCategories(txs, range, accountIds, 'income', MAX_RANKING),
+      },
+      merchants: {
+        expense: topMerchants(txs, range, accountIds, MAX_RANKING),
+        income: topMerchants(txs, range, accountIds, MAX_RANKING, 'income'),
+      },
+    },
     flow,
     previousFlow,
     months,

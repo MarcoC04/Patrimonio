@@ -182,6 +182,8 @@ function TransactionsView({
     if (link) {
       setCategoryIdsState(link.ids);
       setLinked({ direction: link.direction, label: link.label });
+      // Un mese della classifica: il periodo diventa quel mese.
+      if (link.period) setPeriod({ preset: 'custom', ...link.period });
     }
   }, [location.key, location.state, setPeriod, setAccountIds]);
 

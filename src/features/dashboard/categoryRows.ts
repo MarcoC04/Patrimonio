@@ -1,5 +1,5 @@
 import type { Category } from '../../data/schema';
-import { limitSpend, type CategorySpend } from '../../domain/dashboard';
+import { limitSpend, monthBounds, type CategorySpend } from '../../domain/dashboard';
 import { UNCATEGORIZED } from '../../domain/ledger';
 import { changeOf, type Change } from '../../domain/overview';
 import { strings } from '../../ui/strings';
@@ -81,7 +81,13 @@ export function categoryChangeRows(
 
 /** Cosa passare ai Movimenti cliccando una riga: categorie, direzione e nome da mostrare. */
 export interface CategoryLinkState {
-  categoryFilter: { ids: string[]; direction: 'expense' | 'income'; label: string };
+  categoryFilter: {
+    ids: string[];
+    direction: 'expense' | 'income';
+    label: string;
+    /** Per i mesi della classifica: il periodo da impostare in Movimenti. */
+    period?: { from: string; to: string };
+  };
 }
 
 export function categoryLinkState(
@@ -96,9 +102,33 @@ export function readCategoryLinkState(state: unknown): CategoryLinkState['catego
   if (typeof state !== 'object' || state === null || !('categoryFilter' in state)) return null;
   const f = (state as { categoryFilter?: unknown }).categoryFilter;
   if (typeof f !== 'object' || f === null) return null;
-  const { ids, direction, label } = f as Record<string, unknown>;
+  const { ids, direction, label, period } = f as Record<string, unknown>;
   if (!Array.isArray(ids) || !ids.every((id) => typeof id === 'string')) return null;
   if (direction !== 'expense' && direction !== 'income') return null;
   if (typeof label !== 'string') return null;
-  return { ids: ids as string[], direction, label };
+  const dates = period as { from?: unknown; to?: unknown } | undefined;
+  if (
+    dates !== undefined &&
+    (typeof dates !== 'object' ||
+      dates === null ||
+      typeof dates.from !== 'string' ||
+      typeof dates.to !== 'string')
+  ) {
+    return null;
+  }
+  return {
+    ids: ids as string[],
+    direction,
+    label,
+    ...(dates ? { period: { from: dates.from as string, to: dates.to as string } } : {}),
+  };
+}
+
+/** Cliccando un mese della classifica: tutti i movimenti di spesa (o entrata) di quel mese. */
+export function monthLinkState(
+  month: string,
+  label: string,
+  direction: 'expense' | 'income',
+): CategoryLinkState {
+  return { categoryFilter: { ids: [], direction, label, period: monthBounds(month) } };
 }

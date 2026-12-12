@@ -3,6 +3,7 @@ import {
   categoryChangeRows,
   categoryLinkState,
   categoryRows,
+  monthLinkState,
   readCategoryLinkState,
 } from './categoryRows';
 
@@ -148,6 +149,21 @@ describe('categorie da aprire nei Movimenti', () => {
     ).toBeNull();
     expect(
       readCategoryLinkState({ categoryFilter: { ids: [], direction: 'altro', label: 'x' } }),
+    ).toBeNull();
+  });
+
+  it('un mese della classifica porta il periodo di quel mese, anche con febbraio bisestile', () => {
+    const state = monthLinkState('2028-02', 'febbraio 2028', 'expense');
+    expect(readCategoryLinkState(state)).toEqual({
+      ids: [],
+      direction: 'expense',
+      label: 'febbraio 2028',
+      period: { from: '2028-02-01', to: '2028-02-29' },
+    });
+    expect(
+      readCategoryLinkState({
+        categoryFilter: { ids: [], direction: 'expense', label: 'x', period: { from: 1 } },
+      }),
     ).toBeNull();
   });
 });

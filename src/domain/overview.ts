@@ -3,7 +3,7 @@ import { addDaysIso, addMonthsIso } from './dates';
 import { balanceBaseAt, wealthAt, type RateMap } from './dashboard';
 import { normalizeDescription } from './dedupe';
 import { investmentsValue, type Portfolio } from './investments';
-import { isTransfer } from './ledger';
+import { UNCATEGORIZED, isTransfer } from './ledger';
 import { sumMinor } from './money';
 import { daysBetween, type DateRange } from './period';
 import { suggestPattern } from './rules';
@@ -369,5 +369,92 @@ export function monthComparison(
     currentMinor: spend(monthStart, today),
     previousToDateMinor: spend(prevStart, prevSameDay),
     previousFullMinor: spend(prevStart, prevEnd),
+  };
+}
+
+export interface RankedMonth {
+  /** "2026-09" */
+  month: string;
+  amountMinor: number;
+  /** Scarto dalla media dei mesi con movimenti, in punti percentuali interi; null con un solo mese. */
+  vsAveragePercent: number | null;
+}
+
+/**
+ * Mesi dal più alto al più basso per spese o entrate. I mesi senza importo non entrano in
+ * classifica né nella media. A parità di importo prima il mese più recente.
+ */
+export function rankMonths(
+  months: readonly MonthFlow[],
+  direction: 'expense' | 'income',
+): RankedMonth[] {
+  const items = months
+    .map((m) => ({
+      month: m.month,
+      amountMinor: direction === 'expense' ? m.expenseMinor : m.incomeMinor,
+    }))
+    .filter((m) => m.amountMinor > 0);
+  const total = sumMinor(items.map((m) => m.amountMinor));
+  return items
+    .map((m) => ({
+      ...m,
+      // Scarto dalla media: (importo − media) / media, con aritmetica intera sul totale.
+      vsAveragePercent:
+        items.length < 2
+          ? null
+          : Math.round(((m.amountMinor * items.length - total) * 100) / total),
+    }))
+    .sort((a, b) => b.amountMinor - a.amountMinor || b.month.localeCompare(a.month));
+}
+
+export interface RankedCategory {
+  /** Id della categoria (sottocategorie separate dalla madre); UNCATEGORIZED per i movimenti senza categoria. */
+  categoryId: string;
+  amountMinor: number;
+  count: number;
+}
+
+/** Categorie più alte del periodo, a livello di singola (sotto)categoria. Giroconti esclusi. */
+export function rankCategories(
+  transactions: readonly FlowTx[],
+  range: DateRange,
+  ids: readonly string[],
+  direction: 'expense' | 'income',
+  limit: number,
+): RankedCategory[] {
+  const groups = new Map<string, number[]>();
+  for (const t of inRange(inScope(transactions, ids), range)) {
+    if (isTransfer(t)) continue;
+    if (direction === 'expense' ? t.amount_base_minor >= 0 : t.amount_base_minor <= 0) continue;
+    const key = t.category_id ?? UNCATEGORIZED;
+    const list = groups.get(key) ?? [];
+    list.push(Math.abs(t.amount_base_minor));
+    groups.set(key, list);
+  }
+  return [...groups.entries()]
+    .map(([categoryId, amounts]) => ({
+      categoryId,
+      amountMinor: sumMinor(amounts),
+      count: amounts.length,
+    }))
+    .sort((a, b) => b.amountMinor - a.amountMinor || a.categoryId.localeCompare(b.categoryId))
+    .slice(0, limit);
+}
+
+export interface WealthDrivers {
+  /** Variazione totale del patrimonio nel periodo. */
+  totalMinor: number;
+  /** Entrate meno spese del periodo (giroconti esclusi). */
+  savingsMinor: number;
+  /** Il resto: andamento degli investimenti, cambi, saldi iniziali. Non è un dato osservato ma la differenza. */
+  otherMinor: number;
+}
+
+/** Da dove viene la variazione del patrimonio: quanto dal risparmio e quanto dal resto. */
+export function wealthDrivers(totalChangeMinor: number, savingsMinor: number): WealthDrivers {
+  return {
+    totalMinor: totalChangeMinor,
+    savingsMinor,
+    otherMinor: totalChangeMinor - savingsMinor,
   };
 }

@@ -10,7 +10,10 @@ import {
   portfolioForAccounts,
   sampleDates,
   selectAccounts,
+  rankCategories,
+  rankMonths,
   topMerchants,
+  wealthDrivers,
   uncategorizedCount,
   wealthByAccount,
   wealthSeries,
@@ -391,5 +394,78 @@ describe('monthlySavings', () => {
       { month: '2026-02', netMinor: -20000, rateTenths: -200 },
       { month: '2026-03', netMinor: -3000, rateTenths: null },
     ]);
+  });
+});
+
+describe('rankMonths', () => {
+  // Spese: ago 100,00 · set 300,00 · ott 200,00 · nov 0 (escluso). Media = 600 / 3 = 200,00.
+  const months = [
+    { month: '2026-08', incomeMinor: 0, expenseMinor: 10000 },
+    { month: '2026-09', incomeMinor: 150000, expenseMinor: 30000 },
+    { month: '2026-10', incomeMinor: 150000, expenseMinor: 20000 },
+    { month: '2026-11', incomeMinor: 0, expenseMinor: 0 },
+  ];
+
+  it('mette in cima il mese più caro e dà lo scarto dalla media dei mesi con spese', () => {
+    expect(rankMonths(months, 'expense')).toEqual([
+      { month: '2026-09', amountMinor: 30000, vsAveragePercent: 50 }, // +100 su 200 = +50%
+      { month: '2026-10', amountMinor: 20000, vsAveragePercent: 0 },
+      { month: '2026-08', amountMinor: 10000, vsAveragePercent: -50 },
+    ]);
+  });
+
+  it('con "income" classifica le entrate; con un solo mese non c è scarto', () => {
+    expect(rankMonths(months, 'income').map((m) => m.month)).toEqual(['2026-10', '2026-09']);
+    expect(rankMonths([months[1]!], 'expense')[0]?.vsAveragePercent).toBeNull();
+  });
+
+  it('a parità di importo prima il mese più recente', () => {
+    const tie = [
+      { month: '2026-01', incomeMinor: 0, expenseMinor: 500 },
+      { month: '2026-02', incomeMinor: 0, expenseMinor: 500 },
+    ];
+    expect(rankMonths(tie, 'expense').map((m) => m.month)).toEqual(['2026-02', '2026-01']);
+  });
+});
+
+describe('rankCategories', () => {
+  const range = { from: '2026-09-01', to: '2026-09-30' };
+  const rows = [
+    tx('A', '2026-09-01', -5000, 'x', 'affitto'),
+    tx('A', '2026-09-02', -2000, 'y', 'bollette'),
+    tx('A', '2026-09-03', -1000, 'z', 'bollette'),
+    tx('A', '2026-09-04', -700, 'w', null), // senza categoria
+    tx('A', '2026-09-05', 90000, 'Stipendio', 'lavoro'),
+    tx('A', '2026-09-06', -9000, 'giro', 'affitto', 'g'), // giroconto: escluso
+    tx('A', '2026-10-01', -9999, 'fuori periodo', 'affitto'),
+  ];
+
+  it('tiene separate le sottocategorie, ordina per importo e conta i movimenti', () => {
+    // affitto 50,00 · bollette 20,00 + 10,00 = 30,00 (2 movimenti) · senza categoria 7,00
+    expect(rankCategories(rows, range, [], 'expense', 10)).toEqual([
+      { categoryId: 'affitto', amountMinor: 5000, count: 1 },
+      { categoryId: 'bollette', amountMinor: 3000, count: 2 },
+      { categoryId: '__none__', amountMinor: 700, count: 1 },
+    ]);
+  });
+
+  it('rispetta il limite e la direzione', () => {
+    expect(rankCategories(rows, range, [], 'expense', 1)).toHaveLength(1);
+    expect(rankCategories(rows, range, [], 'income', 5).map((r) => r.categoryId)).toEqual([
+      'lavoro',
+    ]);
+  });
+});
+
+describe('wealthDrivers', () => {
+  it('il risparmio più il resto dà la variazione totale', () => {
+    // Patrimonio +1.500,00; risparmio (entrate − spese) +1.000,00 → resto +500,00 (mercato, cambi).
+    expect(wealthDrivers(150000, 100000)).toEqual({
+      totalMinor: 150000,
+      savingsMinor: 100000,
+      otherMinor: 50000,
+    });
+    // Spendendo più di quanto entra, ma con investimenti in rialzo: il resto compensa.
+    expect(wealthDrivers(-2000, -10000).otherMinor).toBe(8000);
   });
 });

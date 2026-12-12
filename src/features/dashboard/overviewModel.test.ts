@@ -83,10 +83,15 @@ describe('buildOverview: i numeri devono tornare tra loro', () => {
     expect(only.positions.length).toBeGreaterThan(0);
   });
 
-  it('andamento recente: sempre tre intervalli (7 giorni, 30 giorni, 12 mesi)', () => {
-    const m = model('1M');
-    expect(m.recent.map((r) => r.key)).toEqual(['d7', 'd30', 'y1']);
-    expect(m.recent[0]?.values.length).toBe(8); // un punto al giorno, estremi compresi
+  it('la variazione del patrimonio si divide in risparmio e resto, e la somma torna', () => {
+    const { drivers } = model('1M');
+    expect(drivers.savingsMinor + drivers.otherMinor).toBe(drivers.totalMinor);
+  });
+
+  it('la classifica dei mesi mette in cima il mese con più spese', () => {
+    const { months } = model('1A').ranking;
+    const amounts = months.expense.map((m) => m.amountMinor);
+    expect(amounts).toEqual([...amounts].sort((a, b) => b - a));
   });
 
   it('"Max" parte dal primo dato e non ha un periodo precedente', () => {

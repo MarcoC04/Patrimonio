@@ -8,12 +8,13 @@ export const WIDGET_IDS = [
   'wealth',
   'wealthDonut',
   'trend',
-  'recent',
+  'drivers',
   'kpis',
   'expenses',
   'month',
   'flow',
   'income',
+  'ranking',
   'accounts',
   'investments',
 ] as const;
@@ -125,8 +126,8 @@ export type DashboardView = (typeof DASHBOARD_VIEWS)[number];
 
 /** Riquadri mostrati nelle viste ristrette (nella vista generale si vede tutto). */
 const VIEW_WIDGETS: Record<Exclude<DashboardView, 'general'>, readonly WidgetId[]> = {
-  expenses: ['kpis', 'expenses', 'month', 'flow'],
-  income: ['kpis', 'income', 'flow'],
+  expenses: ['kpis', 'expenses', 'month', 'flow', 'ranking'],
+  income: ['kpis', 'income', 'flow', 'ranking'],
 };
 
 /** Toglie dai riquadri visibili quelli che la vista scelta non prevede; l'ordine non cambia. */
